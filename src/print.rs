@@ -1,39 +1,33 @@
-use std::io::{self, BufWriter, Write};
+use std::io;
 use crate::logos;
 use crate::sysinfo::combine::SystemInfo;
 
-pub fn render(info: &SystemInfo) {
-    let (logo, logo_padding, _) = logos::get_logo( &info.logo, &info.logo_color, &info.custom_logo_path);
+pub fn render(f: &mut dyn io::Write, info: &SystemInfo) {
+    let (logo_vec, logo_padding, _) = logos::get_logo(&info.logo, &info.logo_color, &info.custom_logo_path);
 
-    let stdout = io::stdout();
+    let mut logo_iter = logo_vec.into_iter();
+    let mut info_iter = info.buffer.lines();
 
-    let mut handle = BufWriter::with_capacity(2048, stdout.lock());
+    let zipped = std::iter::from_fn(move || match (logo_iter.next(), info_iter.next()) {
+        (None, None) => None,
+        pair => Some(pair),
+    });
 
-    let mut info_lines = info.buffer.lines();
-    let mut i = 0;
+    let logo_padding_str = " ".repeat(logo_padding + 3);
 
-    loop {
-        let logo_line = logo.get(i);
-        let info_line = info_lines.next();
-
-        if logo_line.is_none() && info_line.is_none() {
-            break;
-        }
-
-        if let Some(logo_line) = logo_line {
-            let pad = if logo_padding > logo_line.width {
-                logo_padding - logo_line.width + 3
-            } else {
-                3
-            };
-            let _ = write!(handle, "{}{}", logo_line.text, " ".repeat(pad));
+    for (maybe_logo, maybe_info) in zipped {
+        // Print logo line
+        if let Some(logo_line) = maybe_logo {
+            let pad = logo_padding.saturating_sub(logo_line.width);
+            let _ = write!(f, "{}{}   ", logo_line.text, " ".repeat(pad));
         } else {
-            let _ = write!(handle, "{}", " ".repeat(logo_padding + 3));
+            let _ = write!(f, "{logo_padding_str}");
         }
 
-        let line = info_line.unwrap_or("");
-        let _ = writeln!(handle, "{}", line);
-
-        i += 1;
+        // Print info line
+        if let Some(info_line) = maybe_info {
+            let _ = write!(f, "{info_line}");
+        }
+        let _ = writeln!(f);
     }
 }
