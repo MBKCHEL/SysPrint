@@ -80,13 +80,6 @@ fn main() {
 
     let info = SystemInfo::collect(opts);
     print::render(&info);
-
-    #[cfg(windows)]
-    {
-        use std::io::stdin;
-        let mut dummy = String::new();
-        let _ = stdin().read_line(&mut dummy);
-    }
 }
 
 fn decide(hide_flag: bool, config_val: bool, config_stronger: bool) -> bool {
