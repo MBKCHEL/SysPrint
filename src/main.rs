@@ -1,3 +1,4 @@
+mod allocator;
 mod config;
 mod logos;
 mod parser;
@@ -6,12 +7,18 @@ mod sysinfo;
 
 use std::io;
 
+use crate::allocator::Snapshot;
 use crate::config::Config;
 use crate::sysinfo::combine::DisplayOptions;
 use crate::sysinfo::combine::SystemInfo;
 use parser::Arguments;
 
+#[global_allocator]
+static ALLOCATOR: allocator::Allocator = allocator::Allocator;
+
 fn main() {
+    let start_snapshot = Snapshot::new();
+
     #[cfg(windows)]
     let _ = colored::control::set_virtual_terminal(true);
 
@@ -84,6 +91,12 @@ fn main() {
 
     let mut out = io::stdout().lock();
     print::render(&mut out, &info);
+
+    if args.alloc_report {
+        let end_snapshot = Snapshot::new();
+        let alloc_report = end_snapshot.sub(&start_snapshot);
+        println!("\n{alloc_report}");
+    }
 }
 
 fn decide(hide_flag: bool, config_val: bool, config_stronger: bool) -> bool {
