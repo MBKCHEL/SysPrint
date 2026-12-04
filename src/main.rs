@@ -4,6 +4,8 @@ mod parser;
 mod print;
 mod sysinfo;
 
+use std::io;
+
 use crate::config::Config;
 use crate::sysinfo::combine::DisplayOptions;
 use crate::sysinfo::combine::SystemInfo;
@@ -79,14 +81,9 @@ fn main() {
     };
 
     let info = SystemInfo::collect(opts);
-    print::render(&info);
 
-    #[cfg(windows)]
-    {
-        use std::io::stdin;
-        let mut dummy = String::new();
-        let _ = stdin().read_line(&mut dummy);
-    }
+    let mut out = io::stdout().lock();
+    print::render(&mut out, &info);
 }
 
 fn decide(hide_flag: bool, config_val: bool, config_stronger: bool) -> bool {
