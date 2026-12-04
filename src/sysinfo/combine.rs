@@ -1,3 +1,4 @@
+//! Helper functions for retrieving system information.
 use crate::config::{
     CpuConfig, DisksConfig, GpuConfig, MemoryConfig, OrderConfig, OtherConfig, SystemConfig,
 };
