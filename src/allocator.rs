@@ -1,4 +1,8 @@
-use std::{alloc::{GlobalAlloc, System}, fmt, ops::Sub, sync::atomic::{AtomicUsize, Ordering::Relaxed}};
+use std::{
+    alloc::{GlobalAlloc, System},
+    fmt,
+    sync::atomic::{AtomicUsize, Ordering::Relaxed}
+};
 
 static ALLOC_OP: AtomicUsize = AtomicUsize::new(0);
 static DEALLOC_OP: AtomicUsize = AtomicUsize::new(0);

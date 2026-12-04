@@ -54,4 +54,8 @@ pub struct Arguments {
     /// show speed 'SysPrint'
     #[argh(switch)]
     pub show_sysprint_start_time: bool,
+
+    /// show alloc report
+    #[argh(switch)]
+    pub alloc_report: bool,
 }
