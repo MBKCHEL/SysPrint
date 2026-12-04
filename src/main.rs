@@ -1,3 +1,4 @@
+mod allocator;
 mod config;
 mod logos;
 mod parser;
@@ -10,6 +11,9 @@ use crate::config::Config;
 use crate::sysinfo::combine::DisplayOptions;
 use crate::sysinfo::combine::SystemInfo;
 use parser::Arguments;
+
+#[global_allocator]
+static ALLOCATOR: allocator::Allocator = allocator::Allocator;
 
 fn main() {
     #[cfg(windows)]
