@@ -108,7 +108,7 @@ list = true
 Пример конфигурации через Nix - [NixConfig](nix/example_configuration.nix)
 
 ## Если флаг командной строки противоречит конфигу, параметр `config-stronger = true` делает приоритетным конфиг
-```bash
+```Bash
 config-stronger = false
 ```
 
@@ -159,13 +159,39 @@ make install
 
 Для Nix или NixOS вы можете установить программу следующим образом:
 
+###### non-Flake
+
+1. Установка в профиль
+```Bash
+nix-env -f . -i
+```
+
+2. Через NixOS конфигурацию
+```nix
+environment.systemPackages = [
+  (pkgs.callPackage /path/to/SysPrint/nix/package.nix { })
+];
+```
+
+3. Home-manager
+```nix
+{
+  imports = [
+      "${binutils.fetchTarball "https://github.com/MBKCHEL/SysPrint/archive/main.tar.gz"}/nix/hm-module.nix"
+  ];
+  programs.sysprint.enable = true;
+}
+```
+
+###### Flake
+
 1. Быстрый запуск
 
 ```Bash
 nix run github:MBKCHEL/SysPrint
 ```
 
-2. Через flake
+2. Через flake.nix
 
 ```Nix
 inputs = {
@@ -219,8 +245,12 @@ sysprint
     sudo rm /usr/local/bin/sysprint
     ```
     
+    На NixOS (если вы ставили в профиль)
+    ```Bash
+    nix-env -e sysprint
+    ```
+    
 2. Удалите автозапуск из терминала (если он был добавлен):
-3. 
     ```Bash
     # Bash
     sed -i '/sysprint/d' ~/.bashrc
