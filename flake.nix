@@ -24,7 +24,9 @@
         default = pkgs.callPackage ./nix/devshell.nix { };
       });
 
-      homeManagerModules.default = import ./nix/modules/home-manager.nix self;
+      homeManagerModules.default = import ./nix/modules/home-manager.nix (
+        pkgs: self.packages.${pkgs.stdenv.hostPlatform.system}.default
+      );
       homeManagerModules.sysprint = self.homeManagerModules.default;
     };
 }

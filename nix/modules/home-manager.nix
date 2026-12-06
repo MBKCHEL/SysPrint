@@ -1,4 +1,4 @@
-self:
+mkPackage:
 {
   config,
   lib,
@@ -11,7 +11,6 @@ let
     mkEnableOption
     mkOption
     mkIf
-    mkPackageOption
     types
     ;
   cfg = config.programs.sysprint;
@@ -47,8 +46,9 @@ in
 
     package = mkOption {
       type = types.package;
-      default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      description = "The sysprint pkg use";
+      default = mkPackage pkgs;
+      defaultText = lib.literalExpression "pkgs.callPackage ./nix/packages.nix { }";
+      description = "The sysprint package to use";
     };
 
     settings = {
@@ -149,6 +149,6 @@ in
   config = mkIf cfg.enable {
     home.packages = [ cfg.package ];
     xdg.configFile."sysprint/config.toml".source =
-      tomlFormat.generate "sysprint-config.tml" cfg.settings;
+      tomlFormat.generate "sysprint-config.toml" cfg.settings;
   };
 }
