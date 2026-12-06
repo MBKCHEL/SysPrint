@@ -154,12 +154,38 @@ Dependencies: cargo, gnumake. Check [Makefile](Makefile)
 ##### Nix / NixOS
 For Nix or NixOS, you can install the program as follows:
 
+###### non-Flake
+
+1. Installing to profile
+```Bash
+nix-env -f . -i
+```
+
+2. via NixOS configuration
+```nix
+environment.systemPackages = [
+  (pkgs.callPackage /path/to/SysPrint/nix/package.nix { })
+];
+```
+
+3. Home-manager module
+```nix
+{
+  imports = [
+      "${binutils.fetchTarball "https://github.com/MBKCHEL/SysPrint/archive/main.tar.gz"}/nix/hm-module.nix"
+  ];
+  programs.sysprint.enable = true;
+}
+```
+
+###### Flake
+
 1. Quick start
 ```bash
 nix run github:MBKCHEL/SysPrint
 ```
 
-2. Through flake
+2. Via flake
 ```nix
 inputs = {
   nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
@@ -201,6 +227,12 @@ Download the `.exe` from the Releases page and run it.
    ``` bash
    sudo rm /usr/local/bin/sysprint
    ```
+   
+    On NixOS (if you installed to profile)
+    ```Bash
+    nix-env -e sysprint
+    ```
+    
 2. Remove from terminal auto-run (if added):
    ``` bash
    # Bash
