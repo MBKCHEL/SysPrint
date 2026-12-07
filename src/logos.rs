@@ -1,4 +1,3 @@
-use colored::*;
 use std::env;
 use std::path::Path;
 use sysinfo::System;
@@ -72,33 +71,32 @@ fn parse_logo_line(line: &str, default_color: &str, force_color: Option<&str>) -
     LogoLine { text, width }
 }
 
-pub fn parse_color(text: &str, color_str: &str) -> ColoredString {
-    let color_lower = color_str.trim().to_lowercase();
+pub fn parse_color(text: &str, color_str: &str) -> String {
+    let color_lower = color_str.trim().to_ascii_lowercase();
 
-    if color_lower.starts_with('#') {
-        let hex = color_lower.trim_start_matches('#');
+    if let Some(hex) = color_lower.strip_prefix('#') {
         if hex.len() == 6 {
             if let (Ok(r), Ok(g), Ok(b)) = (
                 u8::from_str_radix(&hex[0..2], 16),
                 u8::from_str_radix(&hex[2..4], 16),
                 u8::from_str_radix(&hex[4..6], 16),
             ) {
-                return text.truecolor(r, g, b).bold();
+                return format!("\x1b[1;38;2;{r};{g};{b}m{text}\x1b[0m");
             }
         }
     }
 
     match color_lower.as_str() {
-        "red" => text.red().bold(),
-        "green" => text.green().bold(),
-        "blue" => text.blue().bold(),
-        "yellow" => text.yellow().bold(),
-        "magenta" | "purple" => text.magenta().bold(),
-        "cyan" => text.cyan().bold(),
-        "white" => text.white().bold(),
-        "black" => text.black().bold(),
-        "orange" => text.truecolor(255, 165, 0).bold(),
-        _ => text.white().bold(),
+        "red" => format!("\x1b[1;31m{text}\x1b[0m"),
+        "green" => format!("\x1b[1;32m{text}\x1b[0m"),
+        "blue" => format!("\x1b[1;34m{text}\x1b[0m"),
+        "black" => format!("\x1b[1;30m{text}\x1b[0m"),
+        "yellow" => format!("\x1b[1;33m{text}\x1b[0m"),
+        "magenta" | "purple" => format!("\x1b[1;35m{text}\x1b[0m"),
+        "cyan" => format!("\x1b[1;36m{text}\x1b[0m"),
+        "white" => format!("\x1b[1;37m{text}\x1b[0m"),
+        "orange" => format!("\x1b[1;38;2;255;165;0m{text}\x1b[0m"),
+        _ => format!("\x1b[1;37m{text}\x1b[0m"),
     }
 }
 
