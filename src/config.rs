@@ -1,13 +1,14 @@
-//! Configuration file handling (`config.toml`).
-use serde::{Deserialize, Serialize};
+//! Configuration file handling (`config.lua`; the legacy `config.toml` is still read).
+use crate::luacfg::{self, Table};
 use std::env;
 use std::fs;
 use std::path::PathBuf;
-const CONFIG_DIR_NAME: &str = "sysprint";
-const FILE_NAME: &str = "config.toml";
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default)]
+const CONFIG_DIR_NAME: &str = "sysprint";
+const FILE_NAME: &str = "config.lua";
+const LEGACY_FILE_NAME: &str = "config.toml";
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Config {
     pub logo: String,
     pub logo_color: String,
@@ -27,8 +28,7 @@ pub struct Config {
 }
 
 // Order
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct OrderConfig {
     pub order: Vec<String>,
 }
@@ -48,210 +48,159 @@ impl Default for OrderConfig {
     }
 }
 
-// --- SYSTEM ---
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default)]
-pub struct SystemConfig {
-    pub enabled: bool,
-    pub header_color_system: String,
-    pub header_enabled_system: bool,
-    pub os_name: bool,
-    pub kernel: bool,
-    pub arch: bool,
-    pub os_version: bool,
-    pub init: bool,
-    pub host: bool,
-    pub user: bool,
-    pub uptime: bool,
-    pub order_system: Vec<String>,
+macro_rules! field_type {
+    (bool) => { bool };
+    (str) => { String };
+    (list) => { Vec<String> };
 }
 
-impl Default for SystemConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            header_color_system: String::from("cyan"),
-            header_enabled_system: true,
-            os_name: true,
-            kernel: true,
-            arch: true,
-            os_version: true,
-            init: true,
-            host: true,
-            user: true,
-            uptime: true,
-            order_system: vec![
-                "os-name".to_string(),
-                "kernel".to_string(),
-                "os-version".to_string(),
-                "init".to_string(),
-                "host".to_string(),
-                "user".to_string(),
-                "uptime".to_string(),
-            ],
+macro_rules! default_value {
+    (bool, $value:tt) => { $value };
+    (str, $value:tt) => { String::from($value) };
+    (list, [$($item:expr),* $(,)?]) => { vec![$($item.to_string()),*] };
+}
+
+macro_rules! read_field {
+    ($t:expr, bool, $key:ident, $default:expr) => {
+        $t.get_bool(stringify!($key), $default)
+    };
+    ($t:expr, str, $key:ident, $default:expr) => {
+        $t.get_str(stringify!($key), &$default)
+    };
+    ($t:expr, list, $key:ident, $default:expr) => {
+        $t.get_strs(stringify!($key), $default)
+    };
+}
+
+macro_rules! render_field {
+    ($out:expr, $level:expr, bool, $key:ident, $value:expr) => {
+        line_bool($out, $level, stringify!($key), $value)
+    };
+    ($out:expr, $level:expr, str, $key:ident, $value:expr) => {
+        line_str($out, $level, stringify!($key), &$value)
+    };
+    ($out:expr, $level:expr, list, $key:ident, $value:expr) => {
+        line_list($out, $level, stringify!($key), &$value)
+    };
+}
+
+macro_rules! section_config {
+    (
+        $name:ident, $section:ident {
+            $( $field:ident : $kind:ident = $default:tt ; )*
         }
+    ) => {
+        #[derive(Debug, Clone, PartialEq)]
+        pub struct $name {
+            $( pub $field: field_type!($kind), )*
+        }
+
+        impl Default for $name {
+            fn default() -> Self {
+                Self {
+                    $( $field: default_value!($kind, $default), )*
+                }
+            }
+        }
+
+        impl $name {
+            fn from_table(t: Option<&Table>) -> Self {
+                let d = Self::default();
+                let Some(t) = t else { return d };
+                Self {
+                    $( $field: read_field!(t, $kind, $field, d.$field), )*
+                }
+            }
+
+            fn render(&self, out: &mut String) {
+                out.push_str(concat!(stringify!($section), " = {\n"));
+                $( render_field!(out, 1, $kind, $field, self.$field); )*
+                out.push_str("}\n\n");
+            }
+        }
+    };
+}
+
+section_config! {
+    SystemConfig, system {
+        enabled: bool = true;
+        header_color_system: str = "cyan";
+        header_enabled_system: bool = true;
+        os_name: bool = true;
+        kernel: bool = true;
+        arch: bool = true;
+        os_version: bool = true;
+        init: bool = true;
+        host: bool = true;
+        user: bool = true;
+        uptime: bool = true;
+        order_system: list = ["os-name", "kernel", "os-version", "init", "host", "user", "uptime"];
     }
 }
 
-// --- CPU ---
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default)]
-pub struct CpuConfig {
-    pub enabled: bool,
-    pub header_color_cpu: String,
-    pub header_enabled_cpu: bool,
-    pub name: bool,
-    pub ghz: bool,
-    pub usage: bool,
-    pub temp: bool,
-    pub cores: bool,
-    pub threads: bool,
-    pub order_cpu: Vec<String>,
-}
-
-impl Default for CpuConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            header_color_cpu: String::from("cyan"),
-            header_enabled_cpu: true,
-            name: true,
-            ghz: true,
-            usage: true,
-            temp: true,
-            cores: true,
-            threads: true,
-            order_cpu: vec![
-                "cpu-name".to_string(),
-                "cpu-ghz".to_string(),
-                "cpu-usage".to_string(),
-                "cpu-temp".to_string(),
-                "cpu-cores".to_string(),
-                "cpu-threads".to_string(),
-            ],
-        }
+section_config! {
+    CpuConfig, cpu {
+        enabled: bool = true;
+        header_color_cpu: str = "cyan";
+        header_enabled_cpu: bool = true;
+        name: bool = true;
+        ghz: bool = true;
+        usage: bool = true;
+        temp: bool = true;
+        cores: bool = true;
+        threads: bool = true;
+        order_cpu: list = ["cpu-name", "cpu-ghz", "cpu-usage", "cpu-temp", "cpu-cores", "cpu-threads"];
     }
 }
 
-// --- GPU ---
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default)]
-pub struct GpuConfig {
-    pub enabled: bool,
-    pub header_color_gpu: String,
-    pub header_enabled_gpu: bool,
-    pub name: bool,
-    pub vram: bool,
-    pub temp: bool,
-}
-
-impl Default for GpuConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            header_color_gpu: String::from("cyan"),
-            header_enabled_gpu: true,
-            name: true,
-            vram: true,
-            temp: true,
-        }
+section_config! {
+    GpuConfig, gpu {
+        enabled: bool = true;
+        header_color_gpu: str = "cyan";
+        header_enabled_gpu: bool = true;
+        name: bool = true;
+        vram: bool = true;
+        temp: bool = true;
     }
 }
 
-// --- MEMORY ---
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default)]
-pub struct MemoryConfig {
-    pub enabled: bool,
-    pub header_color_memory: String,
-    pub header_enabled_memory: bool,
-    pub ram: bool,
-    pub ram_used: bool,
-    pub ram_total: bool,
-    pub swap_used: bool,
-    pub swap_total: bool,
-    pub swap: bool,
-    pub order_memory: Vec<String>,
-}
-
-impl Default for MemoryConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            header_color_memory: String::from("cyan"),
-            header_enabled_memory: true,
-            ram: true,
-            swap: true,
-            ram_used: true,
-            ram_total: true,
-            swap_used: true,
-            swap_total: true,
-            order_memory: vec!["ram".to_string(), "swap".to_string()],
-        }
+section_config! {
+    MemoryConfig, memory {
+        enabled: bool = true;
+        header_color_memory: str = "cyan";
+        header_enabled_memory: bool = true;
+        ram: bool = true;
+        ram_used: bool = true;
+        ram_total: bool = true;
+        swap_used: bool = true;
+        swap_total: bool = true;
+        swap: bool = true;
+        order_memory: list = ["ram", "swap"];
     }
 }
 
-// --- OTHER ---
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default)]
-pub struct OtherConfig {
-    pub enabled: bool,
-    pub header_color_other: String,
-    pub header_enabled_other: bool,
-    pub de: bool,
-    pub fetch_info: bool,
-    pub wm: bool,
-    pub terminal: bool,
-    pub shell: bool,
-    pub battery: bool,
-    pub locale_time: bool,
-    pub order_other: Vec<String>,
-}
-
-impl Default for OtherConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            header_color_other: String::from("cyan"),
-            header_enabled_other: true,
-            de: true,
-            fetch_info: true,
-            wm: true,
-            terminal: true,
-            shell: true,
-            battery: true,
-            locale_time: true,
-            order_other: vec![
-                "de".to_string(),
-                "fetch-info".to_string(),
-                "wm".to_string(),
-                "terminal".to_string(),
-                "shell".to_string(),
-                "battery".to_string(),
-                "locale-time".to_string(),
-            ],
-        }
+section_config! {
+    OtherConfig, other {
+        enabled: bool = true;
+        header_color_other: str = "cyan";
+        header_enabled_other: bool = true;
+        de: bool = true;
+        fetch_info: bool = true;
+        wm: bool = true;
+        terminal: bool = true;
+        shell: bool = true;
+        battery: bool = true;
+        locale_time: bool = true;
+        order_other: list = ["de", "fetch-info", "wm", "terminal", "shell", "battery", "locale-time"];
     }
 }
 
-// --- DISKS ---
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default)]
-pub struct DisksConfig {
-    pub enabled: bool,
-    pub header_color_disk: String,
-    pub header_enabled_disk: bool,
-    pub list: bool,
-}
-
-impl Default for DisksConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            header_color_disk: String::from("cyan"),
-            header_enabled_disk: true,
-            list: true,
-        }
+section_config! {
+    DisksConfig, disks {
+        enabled: bool = true;
+        header_color_disk: str = "cyan";
+        header_enabled_disk: bool = true;
+        list: bool = true;
     }
 }
 
@@ -276,67 +225,195 @@ impl Default for Config {
     }
 }
 
-pub fn config_path() -> PathBuf {
-    let base_dir = {
-        #[cfg(target_os = "windows")]
-        {
-            // %APPDATA% -> C:\Users\<User>\AppData\Roaming
-            env::var_os("APPDATA")
-                .filter(|s| !s.is_empty())
-                .map(PathBuf::from)
+impl Config {
+    fn from_table(t: &Table) -> Self {
+        let d = Self::default();
+        Self {
+            logo: t.get_str("logo", &d.logo),
+            logo_color: t.get_str("logo_color", &d.logo_color),
+            custom_logo_path: t.get_str("custom_logo_path", &d.custom_logo_path),
+            config_stronger: t.get_bool("config_stronger", d.config_stronger),
+            fast_mode: t.get_bool("fast_mode", d.fast_mode),
+            compact_mode: t.get_bool("compact_mode", d.compact_mode),
+            show_sysprint_start_time: t
+                .get_bool("show_sysprint_start_time", d.show_sysprint_start_time),
+            order: OrderConfig::from_table(t),
+            system: SystemConfig::from_table(t.get_table("system")),
+            cpu: CpuConfig::from_table(t.get_table("cpu")),
+            gpu: GpuConfig::from_table(t.get_table("gpu")),
+            memory: MemoryConfig::from_table(t.get_table("memory")),
+            other: OtherConfig::from_table(t.get_table("other")),
+            disks: DisksConfig::from_table(t.get_table("disks")),
         }
-        #[cfg(target_os = "macos")]
-        {
-            // ~/Library/Application Support
-            env::var_os("HOME")
-                .filter(|s| !s.is_empty())
-                .map(|h| PathBuf::from(h).join("Library/Application Support"))
-        }
-        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-        {
-            // Linux, BSD tree
-            env::var_os("XDG_CONFIG_HOME")
-                .filter(|s| !s.is_empty())
-                .map(PathBuf::from)
-                .or_else(|| {
-                    env::var_os("HOME")
-                        .filter(|s| !s.is_empty())
-                        .map(|h| PathBuf::from(h).join(".config"))
-                })
-        }
-    };
+    }
+    fn render(&self) -> String {
+        let mut out = String::with_capacity(2048);
+        out.push_str(CONFIG_HEADER);
 
-    base_dir
+        line_str(&mut out, 0, "logo", &self.logo);
+        line_str(&mut out, 0, "logo_color", &self.logo_color);
+        line_str(&mut out, 0, "custom_logo_path", &self.custom_logo_path);
+        line_bool(&mut out, 0, "config_stronger", self.config_stronger);
+        line_bool(&mut out, 0, "fast_mode", self.fast_mode);
+        line_bool(&mut out, 0, "compact_mode", self.compact_mode);
+        line_bool(
+            &mut out,
+            0,
+            "show_sysprint_start_time",
+            self.show_sysprint_start_time,
+        );
+
+        out.push('\n');
+        line_list(&mut out, 0, "order", &self.order.order);
+        out.push('\n');
+
+        self.system.render(&mut out);
+        self.cpu.render(&mut out);
+        self.gpu.render(&mut out);
+        self.memory.render(&mut out);
+        self.other.render(&mut out);
+        self.disks.render(&mut out);
+        let _ = out.pop();
+
+        out
+    }
+}
+
+impl OrderConfig {
+    fn from_table(t: &Table) -> Self {
+        let d = Self::default();
+        match t.get_table("order") {
+            Some(section) => Self {
+                order: section.get_strs("order", d.order),
+            },
+            None => Self {
+                order: t.get_strs("order", d.order),
+            },
+        }
+    }
+}
+
+fn indent(out: &mut String, level: usize) {
+    for _ in 0..level {
+        out.push_str("    ");
+    }
+}
+
+fn quoted(out: &mut String, value: &str) {
+    out.push('"');
+    for c in value.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+}
+
+fn line_str(out: &mut String, level: usize, key: &str, value: &str) {
+    indent(out, level);
+    out.push_str(key);
+    out.push_str(" = ");
+    quoted(out, value);
+    end_line(out, level);
+}
+
+fn line_bool(out: &mut String, level: usize, key: &str, value: bool) {
+    indent(out, level);
+    out.push_str(key);
+    out.push_str(if value { " = true" } else { " = false" });
+    end_line(out, level);
+}
+
+fn line_list(out: &mut String, level: usize, key: &str, items: &[String]) {
+    indent(out, level);
+    out.push_str(key);
+    out.push_str(" = {");
+    for (i, item) in items.iter().enumerate() {
+        out.push_str(if i == 0 { " " } else { ", " });
+        quoted(out, item);
+    }
+    out.push_str(if items.is_empty() { "}" } else { " }" });
+    end_line(out, level);
+}
+
+fn end_line(out: &mut String, level: usize) {
+    out.push_str(if level == 0 { "\n" } else { ",\n" });
+}
+
+fn config_base_dir() -> Option<PathBuf> {
+    #[cfg(target_os = "windows")]
+    {
+        // %APPDATA% -> C:\Users\<User>\AppData\Roaming
+        env::var_os("APPDATA")
+            .filter(|s| !s.is_empty())
+            .map(PathBuf::from)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        // ~/Library/Application Support
+        env::var_os("HOME")
+            .filter(|s| !s.is_empty())
+            .map(|h| PathBuf::from(h).join("Library/Application Support"))
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        // Linux, BSD tree
+        env::var_os("XDG_CONFIG_HOME")
+            .filter(|s| !s.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| {
+                env::var_os("HOME")
+                    .filter(|s| !s.is_empty())
+                    .map(|h| PathBuf::from(h).join(".config"))
+            })
+    }
+}
+
+pub fn config_path() -> PathBuf {
+    config_base_dir()
         .map(|dir| dir.join(CONFIG_DIR_NAME).join(FILE_NAME))
         .unwrap_or_else(|| PathBuf::from(FILE_NAME))
 }
 
+fn legacy_config_path() -> PathBuf {
+    config_base_dir()
+        .map(|dir| dir.join(CONFIG_DIR_NAME).join(LEGACY_FILE_NAME))
+        .unwrap_or_else(|| PathBuf::from(LEGACY_FILE_NAME))
+}
+
 pub fn load() -> Result<Option<Config>, String> {
     let path = config_path();
-    let contents = match fs::read_to_string(&path) {
-        Ok(contents) => contents,
+    let (contents, path, is_legacy) = match fs::read_to_string(&path) {
+        Ok(contents) => (contents, path, false),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            let _ = generate();
-            return Ok(Some(Config::default()));
+            // Backward compatibility: keep reading the legacy `config.toml`.
+            let legacy = legacy_config_path();
+            match fs::read_to_string(&legacy) {
+                Ok(contents) => (contents, legacy, true),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                    let _ = generate();
+                    return Ok(Some(Config::default()));
+                }
+                Err(e) => return Err(format!("failed to read {}: {e}", legacy.display())),
+            }
         }
         Err(e) => return Err(format!("failed to read {}: {e}", path.display())),
     };
 
-    match toml::from_str::<Config>(&contents) {
-        Ok(cfg) => {
-            let updated_contents = format!(
-                "# SysPrint configuration\n\
-                 # When a CLI flag contradicts the config, `config-stronger = true` makes the config win.\n\
-                 # Fast-mode disable GPU Vram and Temp info.\n\
-                 # [order] it`s vec with order info point. If order full empty (even quotes prints default).\n\
-                 # logo-color sets the color of the info labels (OS:, CPU name:, ...).\n\
-                 # Logos that contain color flags keep their own colors, so changing logo-color will not repaint them.\n\
-                 # Use the {{d}} flag in a logo file to make that part follow logo-color.\n\
-                 {}\n",
-                toml::to_string_pretty(&cfg).map_err(|e| e.to_string())?
-            );
-            let _ = fs::write(&path, updated_contents);
-
+    match luacfg::parse(&contents) {
+        Ok(table) => {
+            let cfg = Config::from_table(&table);
+            if !is_legacy {
+                let rendered = cfg.render();
+                if rendered != contents {
+                    let _ = fs::write(&path, rendered);
+                }
+            }
             Ok(Some(cfg))
         }
         Err(e) => Err(format!("cannot parse {}: {e}", path.display())),
@@ -345,10 +422,18 @@ pub fn load() -> Result<Option<Config>, String> {
 
 pub fn generate() -> Result<PathBuf, String> {
     let path = config_path();
+    let legacy = legacy_config_path();
 
     if path.exists() {
         return Err(format!(
             "config file {} already exists, refusing to overwrite",
+            path.display()
+        ));
+    }
+    if legacy.exists() {
+        return Err(format!(
+            "legacy config file {} already exists, refusing to create {}; rename it to config.lua to keep using it",
+            legacy.display(),
             path.display()
         ));
     }
@@ -358,14 +443,90 @@ pub fn generate() -> Result<PathBuf, String> {
             .map_err(|e| format!("failed to create directory {}: {e}", parent.display()))?;
     }
 
-    let contents = format!(
-        "# SysPrint configuration\n\
-         # When a CLI flag contradicts the config, `config-stronger = true` makes the config win.\n\
-         # Fast-mode disable GPU Vram and Temp info.\n\n\
-         {}\n",
-        toml::to_string_pretty(&Config::default()).map_err(|e| e.to_string())?
-    );
-
-    fs::write(&path, contents).map_err(|e| format!("failed to write {}: {e}", path.display()))?;
+    fs::write(&path, Config::default().render())
+        .map_err(|e| format!("failed to write {}: {e}", path.display()))?;
     Ok(path)
+}
+
+const CONFIG_HEADER: &str = r#"-- SysPrint configuration
+-- When a CLI flag contradicts the config, `config_stronger = true` makes the config win.
+-- Fast-mode disables GPU Vram and Temp info.
+-- `order` is a list with the block order; an empty list falls back to the default.
+-- logo_color sets the color of the info labels (OS:, CPU name:, ...).
+-- Logos that contain color flags keep their own colors, so changing logo_color will not repaint them.
+-- Use the {d} flag in a logo file to make that part follow logo_color.
+-- `snake_case` and `kebab-case` keys are both accepted; the legacy `config.toml` is still read.
+-- The file is kept up to date on load: new fields are added automatically. Custom comments may be lost.
+
+"#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_config_roundtrips() {
+        let rendered = Config::default().render();
+        let table = luacfg::parse(&rendered).expect("default config must parse");
+        assert_eq!(Config::from_table(&table), Config::default());
+    }
+
+    #[test]
+    fn custom_values_survive_a_roundtrip() {
+        let mut cfg = Config::default();
+        cfg.logo = "tu\nx".into();
+        cfg.logo_color = "purple".into();
+        cfg.custom_logo_path = r#"C:\Users\me\my "logo".txt"#.into();
+        cfg.system.enabled = false;
+        cfg.cpu.order_cpu = vec!["cpu-temp".into(), "cpu-name".into()];
+        cfg.other.shell = false;
+        cfg.order.order = vec!["cpu".into(), "system".into()];
+
+        let table = luacfg::parse(&cfg.render()).expect("rendered config must parse");
+        assert_eq!(Config::from_table(&table), cfg);
+    }
+
+    #[test]
+    fn lua_tables_and_semicolons() {
+        let src = r#"
+logo = "arch"; logo_color = 'green';
+order = { "cpu", "system" }
+system = { enabled = false; header_color_system = "red"; }
+cpu = { enabled = true }
+"#;
+        let cfg = Config::from_table(&luacfg::parse(src).unwrap());
+        assert_eq!(cfg.logo, "arch");
+        assert_eq!(cfg.logo_color, "green");
+        assert_eq!(cfg.order.order, ["cpu", "system"]);
+        assert!(!cfg.system.enabled);
+        assert_eq!(cfg.system.header_color_system, "red");
+        assert!(cfg.cpu.enabled);
+    }
+
+    #[test]
+    fn legacy_toml_syntax_is_accepted() {
+        let src = r#"
+# legacy config.toml
+logo = 'tux'
+logo-color = "purple"
+
+[order]
+order = [
+    "system",
+    "cpu",
+]
+
+[cpu]
+enabled = false
+header-color-cpu = "blue"
+"#;
+        let table = luacfg::parse(src).unwrap();
+        let cfg = Config::from_table(&table);
+        assert_eq!(cfg.logo, "tux");
+        assert_eq!(cfg.logo_color, "purple");
+        assert_eq!(cfg.order.order, ["system", "cpu"]);
+        assert!(!cfg.cpu.enabled);
+        assert_eq!(cfg.cpu.header_color_cpu, "blue");
+        assert!(cfg.system.enabled);
+    }
 }

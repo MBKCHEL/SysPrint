@@ -15,102 +15,103 @@ Check out [LOGOS.md](./LOGOS.md) to see all supported OS logos, mini-modes, and 
 ---
 ### Config
 
-* **Linux / BSD:** `~/.config/sysprint/config.toml`
-* **Windows:** `%APPDATA%\sysprint\config.toml` *(usually `C:\Users\Имя\AppData\Roaming\sysprint\config.toml`)*
+* **Linux / BSD:** `~/.config/sysprint/config.lua`
+* **Windows:** `%APPDATA%\sysprint\config.lua` *(usually `C:\Users\Name\AppData\Roaming\sysprint\config.lua`)*
 
-### Example `~/.config/sysprint/config.toml`
+Run `sysprint --generate-config` to write a default config. The legacy `config.toml` is still read when `config.lua` is absent.
 
-```toml
-# SysPrint configuration
-# When a CLI flag contradicts the config, `config-stronger = true` makes the config win.
-# Fast-mode disable GPU Vram and Temp info.
-# [order] it`s vec with order info point. If order full empty (even quotes prints default).
+On load the file is kept up to date: fields added in newer versions get their defaults automatically, while your values are preserved. Custom comments may be lost when the file is rewritten.
+
+### Example `~/.config/sysprint/config.lua`
+
+```lua
+-- SysPrint configuration
+-- When a CLI flag contradicts the config, `config_stronger = true` makes the config win.
+-- Fast-mode disables GPU Vram and Temp info.
+-- `order` is a list with the block order. An empty list prints in the default order.
+-- `snake_case` and `kebab-case` keys are both accepted.
 logo = "default"
-logo-color = "purple"
-custom-logo-path = "~/FemboyLogo.txt"
-config-stronger = false
-mini-logo-mode = false
-fast-mode = false
-compact-mode = false
-hide-fetch-info = false
-show-sysprint-start-time = true
+logo_color = "purple"
+custom_logo_path = "~/FemboyLogo.txt"
+config_stronger = false
+fast_mode = false
+compact_mode = false
+show_sysprint_start_time = true
 
-[order]
-order = [
-    "system",
-    "cpu",
-    "gpu",
-    "memory",
-    "other",
-    "disks",
-]
+order = { "system", "cpu", "gpu", "memory", "other", "disks" }
 
-[system]
-enabled = true
-header-color-system = "cyan"
-header-enabled-system = true
-os-name = true
-kernel = true
-arch = true
-os-version = false
-init = false
-host = false
-user = false
-uptime = true
+system = {
+    enabled = true,
+    header_color_system = "cyan",
+    header_enabled_system = true,
+    os_name = true,
+    kernel = true,
+    arch = true,
+    os_version = false,
+    init = false,
+    host = false,
+    user = false,
+    uptime = true,
+    order_system = { "os-name", "kernel", "os-version", "init", "host", "user", "uptime" },
+}
 
-[cpu]
-enabled = true
-header-color-cpu = "cyan"
-header-enabled-cpu = true
-name = true
-ghz = false
-usage = true
-temp = true
-cores = false
-threads = false
+cpu = {
+    enabled = true,
+    header_color_cpu = "cyan",
+    header_enabled_cpu = true,
+    name = true,
+    ghz = false,
+    usage = true,
+    temp = true,
+    cores = false,
+    threads = false,
+    order_cpu = { "cpu-name", "cpu-ghz", "cpu-usage", "cpu-temp", "cpu-cores", "cpu-threads" },
+}
 
-[gpu]
-enabled = true
-header-color-gpu = "cyan"
-header-enabled-gpu = true
-name = true
-vram = true
-temp = true
+gpu = {
+    enabled = true,
+    header_color_gpu = "cyan",
+    header_enabled_gpu = true,
+    name = true,
+    vram = true,
+    temp = true,
+}
 
-[memory]
-enabled = true
-header-color-memory = "cyan"
-header-enabled-memory = true
-ram = true
-ram-used = true
-ram-total = true
-swap-used = true
-swap-total = true
-swap = false
+memory = {
+    enabled = true,
+    header_color_memory = "cyan",
+    header_enabled_memory = true,
+    ram = true,
+    ram_used = true,
+    ram_total = true,
+    swap_used = true,
+    swap_total = true,
+    swap = false,
+    order_memory = { "ram", "swap" },
+}
 
-[other]
-enabled = true
-header-color-other = "cyan"
-header-enabled-other = true
-de = true
-wm = false
-terminal = true
-shell = true
-battery = true
-locale-time = false
+other = {
+    enabled = true,
+    header_color_other = "cyan",
+    header_enabled_other = true,
+    de = true,
+    fetch_info = true,
+    wm = false,
+    terminal = true,
+    shell = true,
+    battery = true,
+    locale_time = false,
+    order_other = { "de", "fetch-info", "wm", "terminal", "shell", "battery", "locale-time" },
+}
 
-[disks]
-enabled = true
-header-color-disk = "cyan"
-header-enabled-disk = true
-list = true
-
-
+disks = {
+    enabled = true,
+    header_color_disk = "cyan",
+    header_enabled_disk = true,
+    list = true,
+}
 ```
 Example configuration via Nix - [NixConfig](nix/example_configuration.nix)
-
-## When a CLI flag contradicts the config, `config-stronger = true` makes the config win
-config-stronger = false
 
 
 

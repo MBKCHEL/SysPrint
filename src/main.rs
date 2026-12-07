@@ -1,6 +1,7 @@
 mod allocator;
 mod config;
 mod logos;
+mod luacfg;
 mod parser;
 mod print;
 mod sysinfo;
