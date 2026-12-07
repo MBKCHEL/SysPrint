@@ -21,7 +21,41 @@ fn main() {
     let start_snapshot = Snapshot::new();
 
     #[cfg(windows)]
-    let _ = colored::control::set_virtual_terminal(true);
+    enable_virtual_terminal();
+
+    #[cfg(windows)]
+    fn enable_virtual_terminal() {
+        use std::os::windows::io::AsRawHandle;
+
+        type HANDLE = *mut core::ffi::c_void;
+        const STD_OUTPUT_HANDLE: u32 = (-11i32) as u32;
+        const ENABLE_VIRTUAL_TERMINAL_PROCESSING: u32 = 0x0004;
+        const INVALID_HANDLE_VALUE: HANDLE = (-1isize) as HANDLE;
+
+        unsafe extern "system" {
+            fn GetStdHandle(nStdHandle: u32) -> HANDLE;
+            fn GetConsoleMode(hConsoleHandle: HANDLE, lpMode: *mut u32) -> i32;
+            fn SetConsoleMode(hConsoleHandle: HANDLE, dwMode: u32) -> i32;
+        }
+
+        unsafe {
+            let handle = {
+                let stdout_handle = std::io::stdout().as_raw_handle() as HANDLE;
+                if stdout_handle.is_null() || stdout_handle == INVALID_HANDLE_VALUE {
+                    GetStdHandle(STD_OUTPUT_HANDLE)
+                } else {
+                    stdout_handle
+                }
+            };
+
+            if !handle.is_null() && handle != INVALID_HANDLE_VALUE {
+                let mut mode: u32 = 0;
+                if GetConsoleMode(handle, &mut mode) != 0 {
+                    let _ = SetConsoleMode(handle, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+                }
+            }
+        }
+    }
 
     let args = argh::from_env::<Arguments>();
 
