@@ -13,6 +13,11 @@ Check out [LOGOS.md](./LOGOS.md) to see all supported OS logos, mini-modes, and 
 > *If your distro isn't explicitly supported yet, SysPrint will fall back to the standard GNU/Linux penguin Tux logo.*
 
 ---
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request (zero new crates, clean builds, and `hyperfine` benchmarks for runtime changes). Thanks
+
+---
 ### Config
 
 * **Linux / BSD:** `~/.config/sysprint/config.lua`

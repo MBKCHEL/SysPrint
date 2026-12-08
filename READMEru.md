@@ -9,6 +9,12 @@
 > 🐧 **Поддерживаемые логотипы:** Alpine, Android, MacOS, Arch, Artix, Astra Linux, EndeavourOS, CachyOS, Debian, Fedora, FreeBSD, NetBSD, OpenBSD, OpenSUSE, Gentoo, Kali Linux, Manjaro, Linux Mint, NixOS, Pop!OS, Ubuntu, Void Linux, Zorin OS, Lubuntu, Xubuntu, Kubuntu и Windows. Скоро появится еще больше!
 > _Если ваш дистрибутив пока не поддерживается явно, SysPrint переключится на стандартный логотип пингвина Такса (GNU/Linux)._
 
+---
+## Содействие
+
+Содействие приветствуется! Пожалуйста читайте [CONTRIBUTING.md](CONTRIBUTING.md) перед открытием ишью или пулл реквеста (НЕ добавляйте новый крейтов, чистый билд, и `hyperfine` бенчмарк для рантайм изменений). Спасибо
+
+---
 ### Конфигурация
 
 - **Linux / BSD:** `~/.config/sysprint/config.lua`
