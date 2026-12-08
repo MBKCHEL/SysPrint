@@ -1,0 +1,28 @@
+#compdef sysprint
+
+_sysprint() {
+    local -a opts
+    opts=(
+        '--generate-config[Generate default configuration file]'
+        '--config[Path to configuration file]:file:_files'
+        '--logo[Select distribution or custom logo]:logo:'
+        '--logo-color[Set logo color]:color:'
+        '--custom-logo-path[Path to custom logo file]:file:_files'
+        '--hide-system[Hide system section]'
+        '--hide-cpu[Hide CPU section]'
+        '--hide-gpu[Hide GPU section]'
+        '--hide-memory[Hide memory section]'
+        '--hide-other[Hide other section]'
+        '--hide-disks[Hide disks section]'
+        '--fast-mode[Enable fast mode]'
+        '--compact-mode[Enable compact mode]'
+        '--show-sysprint-start-time[Show execution time]'
+        '--alloc-report[Show allocation report]'
+        '(-v --version)'{-v,--version}'[Print version information]'
+        '(-h --help)'{-h,--help}'[Print help information]'
+    )
+
+    _arguments -s -S : $opts
+}
+
+_sysprint "$@"
