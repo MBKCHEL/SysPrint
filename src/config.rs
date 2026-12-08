@@ -15,7 +15,6 @@ pub struct Config {
     pub custom_logo_path: String,
     pub config_stronger: bool,
     pub fast_mode: bool,
-    pub compact_mode: bool,
     pub show_sysprint_start_time: bool,
 
     pub order: OrderConfig,
@@ -212,7 +211,6 @@ impl Default for Config {
             custom_logo_path: String::from("none"),
             config_stronger: false,
             fast_mode: false,
-            compact_mode: false,
             show_sysprint_start_time: true,
             order: OrderConfig::default(),
             system: SystemConfig::default(),
@@ -234,7 +232,6 @@ impl Config {
             custom_logo_path: t.get_str("custom_logo_path", &d.custom_logo_path),
             config_stronger: t.get_bool("config_stronger", d.config_stronger),
             fast_mode: t.get_bool("fast_mode", d.fast_mode),
-            compact_mode: t.get_bool("compact_mode", d.compact_mode),
             show_sysprint_start_time: t
                 .get_bool("show_sysprint_start_time", d.show_sysprint_start_time),
             order: OrderConfig::from_table(t),
@@ -255,7 +252,6 @@ impl Config {
         line_str(&mut out, 0, "custom_logo_path", &self.custom_logo_path);
         line_bool(&mut out, 0, "config_stronger", self.config_stronger);
         line_bool(&mut out, 0, "fast_mode", self.fast_mode);
-        line_bool(&mut out, 0, "compact_mode", self.compact_mode);
         line_bool(
             &mut out,
             0,

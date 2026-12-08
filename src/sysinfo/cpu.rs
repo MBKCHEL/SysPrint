@@ -8,7 +8,7 @@ pub fn cpu_info(opts: &DisplayOptions, buf: &mut String, sys: &System, c: &str) 
         return;
     }
 
-    if !opts.compact_mode && opts.cpu.header_enabled_cpu {
+    if opts.cpu.header_enabled_cpu {
         let _ = writeln!(
             buf,
             "{}",
@@ -18,7 +18,7 @@ pub fn cpu_info(opts: &DisplayOptions, buf: &mut String, sys: &System, c: &str) 
 
     for item in &opts.cpu.order_cpu {
         match item.as_str() {
-            "cpu-name" => if opts.cpu.name || opts.compact_mode {
+            "cpu-name" => if opts.cpu.name {
                 cpu_name(buf, sys, c);
             }
             "cpu-ghz" => if opts.cpu.ghz {

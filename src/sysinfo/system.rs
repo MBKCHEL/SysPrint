@@ -27,7 +27,7 @@ pub fn system_info(opts: &DisplayOptions, buf: &mut String, c: &str) {
         return;
     }
 
-    if !opts.compact_mode && opts.system.header_enabled_system {
+    if opts.system.header_enabled_system {
         let _ = writeln!(
             buf,
             "{}",
@@ -113,7 +113,7 @@ fn check_kernel_and_arch(buf: &mut String, c: &str, opts: &DisplayOptions) {
         let _ = writeln!(buf, "{}: {}", parse_color("Kernel", c), kernel);
         return;
     }
-    let arch = std::env::consts::ARCH;
+    let arch = env::consts::ARCH;
     let format_kernel = format!("{} ({})", kernel, arch);
     let _ = writeln!(buf, "{}: {}", parse_color("Kernel", c), format_kernel);
 }
@@ -121,22 +121,22 @@ fn check_kernel_and_arch(buf: &mut String, c: &str, opts: &DisplayOptions) {
 pub fn get_init_system() -> String {
     if let Ok(comm) = fs::read_to_string("/proc/1/comm") {
         let name = comm.trim();
-        match name {
-            "systemd" => return "systemd".to_string(),
+        return match name {
+            "systemd" => "systemd".to_string(),
             "init" | "sysvinit" => {
                 if Path::new("/run/openrc").exists() || Path::new("/etc/openrc").exists() {
-                    return "OpenRC".to_string();
+                    "OpenRC".to_string()
+                } else if Path::new("/etc/runit").exists() || Path::new("/run/runit").exists() {
+                    "runit".to_string()
+                } else {
+                    "SysVinit".to_string()
                 }
-                if Path::new("/etc/runit").exists() || Path::new("/run/runit").exists() {
-                    return "runit".to_string();
-                }
-                return "SysVinit".to_string();
             }
-            "runit" | "runit-init" => return "runit".to_string(),
-            "dinit" => return "dinit".to_string(),
-            "s6-svscan" => return "s6".to_string(),
-            _ => return name.to_string(),
-        }
+            "runit" | "runit-init" => "runit".to_string(),
+            "dinit" => "dinit".to_string(),
+            "s6-svscan" => "s6".to_string(),
+            _ => name.to_string(),
+        };
     }
 
     if Path::new("/run/systemd/system").exists() {

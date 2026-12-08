@@ -23,7 +23,6 @@ pub struct DisplayOptions {
     pub logo: String,
     pub logo_color: String,
     pub custom_logo_path: String,
-    pub compact_mode: bool,
     pub fast_mode: bool,
     pub show_sysprint_start_time: bool,
 }
@@ -41,7 +40,6 @@ impl Default for DisplayOptions {
             logo: String::from("default"),
             logo_color: String::from("default"),
             custom_logo_path: String::from("default"),
-            compact_mode: false,
             fast_mode: false,
             show_sysprint_start_time: true,
         }
@@ -121,22 +119,7 @@ impl SystemInfo {
             &opts.logo_color,
             &opts.custom_logo_path,
         );
-
-        if opts.compact_mode {
-            system_info(&opts, &mut buffer, &c);
-            cpu_info(&opts, &mut buffer, &_sys, &c);
-            get_gpu_info(&opts, &mut buffer, opts.fast_mode, &c);
-            memory_info(&opts, &mut buffer, &_sys, &c);
-            other_info(&opts, &mut buffer, &c, start_time);
-
-            return Self {
-                buffer,
-                logo: opts.logo,
-                logo_color: opts.logo_color,
-                custom_logo_path: opts.custom_logo_path,
-            };
-        }
-
+        
         let mut parts: Vec<String> = vec![String::new(); opts.order.order.len()];
 
         std::thread::scope(|s| {

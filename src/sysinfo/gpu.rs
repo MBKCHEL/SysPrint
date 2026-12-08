@@ -9,7 +9,7 @@ pub fn get_gpu_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c:
         return;
     }
 
-    if !opts.compact_mode && opts.gpu.header_enabled_gpu {
+    if opts.gpu.header_enabled_gpu {
         let _ = writeln!(
             buf,
             "{}",
@@ -146,7 +146,7 @@ pub fn get_nvidia_fast_info(
         return false;
     }
 
-    if fast_mode || opts.compact_mode || (!opts.gpu.vram && !opts.gpu.temp) {
+    if fast_mode || (!opts.gpu.vram && !opts.gpu.temp) {
         return true;
     }
 
@@ -188,7 +188,7 @@ pub fn get_nvidia_fast_info(
 
 #[cfg(any(target_os = "linux", windows))]
 fn get_nvidia_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) -> bool {
-    let query_args = if fast_mode || opts.compact_mode {
+    let query_args = if fast_mode {
         vec!["--query-gpu=gpu_name", "--format=csv,noheader,nounits"]
     } else {
         vec![
@@ -217,7 +217,7 @@ fn get_nvidia_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: 
     let name = parts[0];
     let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_gpu_name(name));
 
-    if fast_mode || opts.compact_mode {
+    if fast_mode {
         return true;
     }
 
@@ -280,7 +280,7 @@ fn get_macos_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> bool 
         parse_color("GPU", c),
         clean_gpu_name(&gpu_name)
     );
-    if !opts.compact_mode && opts.gpu.vram {
+    if opts.gpu.vram {
         let _ = writeln!(buf, "{}: {}", parse_color("VRAM", c), vram);
     }
 
@@ -398,7 +398,7 @@ fn get_linux_sysfs_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool,
 
         let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), gpu_name);
 
-        if fast_mode || opts.compact_mode {
+        if fast_mode {
             return true;
         }
 
@@ -484,7 +484,7 @@ fn get_windows_gpu_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool
                 let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_name);
                 found = true;
 
-                if fast_mode || opts.compact_mode {
+                if fast_mode {
                     return true;
                 }
 
@@ -542,10 +542,6 @@ fn get_freebsd_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> boo
     }
 
     let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_gpu_name(&name));
-
-    if opts.compact_mode {
-        return true;
-    }
 
     if opts.gpu.temp {
         if let Ok(sysctl_out) = Command::new("sysctl")
@@ -624,10 +620,6 @@ fn get_netbsd_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> bool
     }
 
     let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_gpu_name(&name));
-
-    if opts.compact_mode {
-        return true;
-    }
 
     if opts.gpu.temp {
         if let Ok(env_out) = Command::new("envstat")

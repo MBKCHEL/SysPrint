@@ -7,11 +7,11 @@ pub struct Arguments {
     #[argh(switch)]
     pub generate_config: bool,
 
-    /// print logos
+    /// write desired logo, and his printed
     #[argh(option)]
     pub logo: Option<String>,
 
-    /// logo color
+    /// write desired logo color
     #[argh(option)]
     pub logo_color: Option<String>,
 
@@ -43,13 +43,9 @@ pub struct Arguments {
     #[argh(switch)]
     pub hide_disks: bool,
 
-    /// fast mode
+    /// fast mode, remove gpu info: 'vram' and 'temp', but name doesn't remove
     #[argh(switch)]
     pub fast_mode: bool,
-
-    /// compact mode
-    #[argh(switch)]
-    pub compact_mode: bool,
 
     /// show speed 'SysPrint'
     #[argh(switch)]
