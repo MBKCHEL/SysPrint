@@ -8,10 +8,10 @@ mod sysinfo;
 
 use std::io;
 
-use crate::allocator::Snapshot;
-use crate::config::Config;
-use crate::sysinfo::combine::DisplayOptions;
-use crate::sysinfo::combine::SystemInfo;
+use allocator::Snapshot;
+use config::Config;
+use sysinfo::combine::DisplayOptions;
+use sysinfo::combine::SystemInfo;
 use parser::Arguments;
 
 #[global_allocator]
@@ -58,6 +58,14 @@ fn main() {
     }
 
     let args = argh::from_env::<Arguments>();
+
+    if args.version {
+        let _ = println!(
+            "SysPrint v: {}",
+            env!("CARGO_PKG_VERSION"),
+        );
+        return;
+    }
 
     if args.generate_config {
         match config::generate() {

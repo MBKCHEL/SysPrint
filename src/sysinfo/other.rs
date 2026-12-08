@@ -330,9 +330,8 @@ fn sysprint_info(buf: &mut String, c: &str, start_time: Instant, opts: &DisplayO
 
     let _ = writeln!(
         buf,
-        "{}: SysPrint v{}{}",
+        "{}: SysPrint{}",
         parse_color("Fetch ", c),
-        env!("CARGO_PKG_VERSION"),
         time_str
     );
 }

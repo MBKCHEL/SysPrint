@@ -58,4 +58,8 @@ pub struct Arguments {
     /// show alloc report
     #[argh(switch)]
     pub alloc_report: bool,
+
+    /// show 'SysPrint' version
+    #[argh(switch)]
+    pub version: bool,
 }
