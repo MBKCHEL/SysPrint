@@ -3,6 +3,7 @@
   stdenv,
   rustPlatform,
   makeWrapper,
+  installShellFiles,
   hwdata,
   ...
 }:
@@ -16,15 +17,25 @@ rustPlatform.buildRustPackage {
     fileset = lib.fileset.unions [
       ../src
       ../assets
+      ../completions
       ../Cargo.toml
       ../Cargo.lock
     ];
   };
   cargoLock.lockFile = ../Cargo.lock;
 
-  nativeBuildInputs = lib.optionals stdenv.hostPlatform.isLinux [ makeWrapper ];
+  nativeBuildInputs = [
+    installShellFiles
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isLinux [ makeWrapper ];
 
-  postInstall = lib.optionalString stdenv.hostPlatform.isLinux ''
+  postInstall = ''
+    installShellCompletion \
+      --bash --name sysprint completions/sysprint.bash \
+      --zsh --name _sysprint completions/_sysprint \
+      --fish --name sysprint.fish completions/sysprint.fish
+  ''
+  + lib.optionalString stdenv.hostPlatform.isLinux ''
     wrapProgram $out/bin/sysprint \
       --prefix XDG_DATA_DIRS : ${hwdata}/share
   '';
@@ -32,7 +43,7 @@ rustPlatform.buildRustPackage {
   meta = {
     description = "Fast and lightweight ASCII system information fetch tool";
     homepage = "https://github.com/MBKCHEL/SysPrint";
-    license = lib.licenses.gpl3;
+    license = lib.licenses.gpl3Only;
     platforms = lib.platforms.unix;
     mainProgram = "sysprint";
   };
