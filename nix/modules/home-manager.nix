@@ -14,7 +14,33 @@ let
     types
     ;
   cfg = config.programs.sysprint;
-  tomlFormat = pkgs.formats.toml { };
+
+  toLua =
+    attrs:
+    let
+      key = builtins.replaceStrings [ "-" ] [ "_" ];
+      str = s: "\"" + builtins.replaceStrings [ "\\" "\"" "\n" ] [ "\\\\" "\\\"" "\\n" ] + "\"";
+
+      value =
+        indent: v:
+        if builtins.isBool v then
+          (if v then "true" else "false")
+        else if builtins.isInt v || builtins.isFloat v then
+          toString v
+        else if builtins.isString v then
+          str v
+        else if builtins.isList v then
+          "{ ${builtins.concatStringsSep ", " (map (value indent) v)} }"
+        else if builtins.isAttrs v then
+          "{\n${fields "," (indent + "    ") v}${indent}}"
+        else
+          throw "sysprint: unsupported value in settings";
+
+      fields =
+        sep: indent: attrs:
+        builtins.concatStringsSep "" (map (k: "${indent}${key k} = ${value indent attrs.${k}}${sep}\n"));
+    in
+    fields "" "" attrs;
 
   mkSection =
     name: fields:
@@ -145,10 +171,25 @@ in
       ];
       disks = mkSection "disks" [ "list" ];
     };
+    extraSettings = mkOption {
+      type = types.attrsOf types.anything;
+      default = { };
+      example = lib.literalExpression ''
+        {
+          order = [ "syste" "cpu" "memory" ];
+          cpu.header_color_cpu = "red";
+        }
+      '';
+      description = ''
+        Extra config.lua keys not covered by `settings` (block order, header, colors, ...).
+        Merged recursively over `settings`.
+      '';
+    };
   };
   config = mkIf cfg.enable {
     home.packages = [ cfg.package ];
-    xdg.configFile."sysprint/config.toml".source =
-      tomlFormat.generate "sysprint-config.toml" cfg.settings;
+    xdg.configFile."sysprint/config.lua".source = toLua (
+      lib.recursiveUpdate cfg.settings cfg.extraSettings
+    );
   };
 }
