@@ -191,6 +191,7 @@ pub fn get_logo(
             //Red Hat Family
             s if s.contains("fedora") => (include_logo!("fedora.txt"), "blue"),
             s if s.contains("bazzite") => (include_logo!("bazzite.txt"), "purple"),
+            s if s.contains("rocky") => (include_logo!("rocky.txt"), "green"),
             s if s.contains("red hat") || s.contains("redhat") || s.contains("rhel") => (include_logo!("redhat.txt"), "red"),
 
             // Default (Tux)
