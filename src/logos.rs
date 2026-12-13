@@ -184,10 +184,13 @@ pub fn get_logo(
             s if s.contains("nixos") => (include_logo!("nixos.txt"), "blue"),
             s if s.contains("void") => (include_logo!("void.txt"), "green"),
             s if s.contains("windows") => (include_logo!("windows.txt"), "blue"),
-            s if s.contains("fedora") => (include_logo!("fedora.txt"), "blue"),
             s if s.contains("gentoo") => (include_logo!("gentoo.txt"), "white"),
             s if s.contains("alpine") => (include_logo!("alpine.txt"), "purple"),
             s if s.contains("darwin") || s.contains("mac") => (include_logo!("apple.txt"), "white"),
+
+            //Fedora
+            s if s.contains("fedora") => (include_logo!("fedora.txt"), "blue"),
+            s if s.contains("red hat") || s.contains("redhat") || s.contains("rhel") => (include_logo!("redhat.txt"), "red"),
 
             // Default (Tux)
             s if s.contains("tux") => (include_logo!("tux.txt"), "white"),
