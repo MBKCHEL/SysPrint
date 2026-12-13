@@ -37,54 +37,58 @@ pub fn system_info(opts: &DisplayOptions, buf: &mut String, c: &str) {
 
     for item in &opts.system.order_system {
         match item.as_str() {
-            "os-name" => if opts.system.os_name {
-                os_name(buf, c);
+            "os-name" => {
+                if opts.system.os_name {
+                    os_name(buf, c);
+                }
             }
-            "os-version" => if opts.system.os_version {
-                os_version(buf, c);
+            "os-version" => {
+                if opts.system.os_version {
+                    os_version(buf, c);
+                }
             }
-            "kernel" => if opts.system.kernel {
-                check_kernel_and_arch(buf, c, opts);
+            "kernel" => {
+                if opts.system.kernel {
+                    check_kernel_and_arch(buf, c, opts);
+                }
             }
-            "init" => if opts.system.init {
-                init_info(buf, c);
+            "init" => {
+                if opts.system.init {
+                    init_info(buf, c);
+                }
             }
-            "host" =>  if opts.system.host {
-                host(buf, c);
+            "host" => {
+                if opts.system.host {
+                    host(buf, c);
+                }
             }
-            "user" => if opts.system.user {
-                user_info(buf, c);
+            "user" => {
+                if opts.system.user {
+                    user_info(buf, c);
+                }
             }
-            "uptime" =>  if opts.system.uptime {
-                let _ = writeln!(
-                    buf,
-                    "{}: {}",
-                    parse_color("Uptime", c),
-                    format_uptime(System::uptime().expect("Error getting uptime!"))
-                );
+            "uptime" => {
+                if opts.system.uptime {
+                    let _ = writeln!(
+                        buf,
+                        "{}: {}",
+                        parse_color("Uptime", c),
+                        format_uptime(System::uptime().expect("Error getting uptime!"))
+                    );
+                }
             }
             _ => {}
         }
     }
 
     if !opts.system.kernel && opts.system.arch {
-        let _ = writeln!(
-            buf,
-            "{}: {}",
-            parse_color("Architecture", c),
-            env::consts::ARCH
-        );
+        let _ = writeln!(buf, "{}: {}", parse_color("Architecture", c), env::consts::ARCH);
     }
 }
 
 // OS_name
 fn os_name(buf: &mut String, c: &str) {
-    let _ = writeln!(
-        buf,
-        "{}: {}",
-        parse_color("OS", c),
-        System::name().unwrap_or_default()
-    );
+    let _ = writeln!(buf, "{}: {}", parse_color("OS", c), System::name().unwrap_or_default());
 }
 
 // OS_version
@@ -99,12 +103,8 @@ fn os_version(buf: &mut String, c: &str) {
 
 // Host name
 fn host(buf: &mut String, c: &str) {
-    let _ = writeln!(
-        buf,
-        "{}: {}",
-        parse_color("Host", c),
-        System::host_name().unwrap_or_default()
-    );
+    let _ =
+        writeln!(buf, "{}: {}", parse_color("Host", c), System::host_name().unwrap_or_default());
 }
 
 fn check_kernel_and_arch(buf: &mut String, c: &str, opts: &DisplayOptions) {

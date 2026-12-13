@@ -252,12 +252,7 @@ impl Config {
         line_str(&mut out, 0, "custom_logo_path", &self.custom_logo_path);
         line_bool(&mut out, 0, "config_stronger", self.config_stronger);
         line_bool(&mut out, 0, "fast_mode", self.fast_mode);
-        line_bool(
-            &mut out,
-            0,
-            "show_sysprint_start_time",
-            self.show_sysprint_start_time,
-        );
+        line_bool(&mut out, 0, "show_sysprint_start_time", self.show_sysprint_start_time);
 
         out.push('\n');
         line_list(&mut out, 0, "order", &self.order.order);
@@ -279,12 +274,8 @@ impl OrderConfig {
     fn from_table(t: &Table) -> Self {
         let d = Self::default();
         match t.get_table("order") {
-            Some(section) => Self {
-                order: section.get_strs("order", d.order),
-            },
-            None => Self {
-                order: t.get_strs("order", d.order),
-            },
+            Some(section) => Self { order: section.get_strs("order", d.order) },
+            None => Self { order: t.get_strs("order", d.order) },
         }
     }
 }
@@ -345,9 +336,7 @@ fn config_base_dir() -> Option<PathBuf> {
     #[cfg(target_os = "windows")]
     {
         // %APPDATA% -> C:\Users\<User>\AppData\Roaming
-        env::var_os("APPDATA")
-            .filter(|s| !s.is_empty())
-            .map(PathBuf::from)
+        env::var_os("APPDATA").filter(|s| !s.is_empty()).map(PathBuf::from)
     }
     #[cfg(target_os = "macos")]
     {
@@ -359,14 +348,9 @@ fn config_base_dir() -> Option<PathBuf> {
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         // Linux, BSD tree
-        env::var_os("XDG_CONFIG_HOME")
-            .filter(|s| !s.is_empty())
-            .map(PathBuf::from)
-            .or_else(|| {
-                env::var_os("HOME")
-                    .filter(|s| !s.is_empty())
-                    .map(|h| PathBuf::from(h).join(".config"))
-            })
+        env::var_os("XDG_CONFIG_HOME").filter(|s| !s.is_empty()).map(PathBuf::from).or_else(|| {
+            env::var_os("HOME").filter(|s| !s.is_empty()).map(|h| PathBuf::from(h).join(".config"))
+        })
     }
 }
 

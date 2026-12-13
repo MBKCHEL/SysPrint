@@ -57,10 +57,7 @@ pub fn swap_info(opts: &DisplayOptions, sys: &System, buf: &mut String, c: &str)
     }
 
     let (label, val_str) = match (opts.memory.swap_used, opts.memory.swap_total) {
-        (true, true) => (
-            "Swap",
-            format!("{:.2} GB / {:.2} GB", used_swap, total_swap),
-        ),
+        (true, true) => ("Swap", format!("{:.2} GB / {:.2} GB", used_swap, total_swap)),
         (true, false) => ("Used Swap", format!("{:.2} GB", used_swap)),
         (false, true) => ("Total Swap", format!("{:.2} GB", total_swap)),
         (false, false) => return,

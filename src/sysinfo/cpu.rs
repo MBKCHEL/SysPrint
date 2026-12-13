@@ -9,52 +9,50 @@ pub fn cpu_info(opts: &DisplayOptions, buf: &mut String, sys: &System, c: &str) 
     }
 
     if opts.cpu.header_enabled_cpu {
-        let _ = writeln!(
-            buf,
-            "{}",
-            parse_color("--- CPU INFO ---", &opts.cpu.header_color_cpu)
-        );
+        let _ = writeln!(buf, "{}", parse_color("--- CPU INFO ---", &opts.cpu.header_color_cpu));
     }
 
     for item in &opts.cpu.order_cpu {
         match item.as_str() {
-            "cpu-name" => if opts.cpu.name {
-                cpu_name(buf, sys, c);
+            "cpu-name" => {
+                if opts.cpu.name {
+                    cpu_name(buf, sys, c);
+                }
             }
-            "cpu-ghz" => if opts.cpu.ghz {
-                ggz_cpu(buf, sys, c);
+            "cpu-ghz" => {
+                if opts.cpu.ghz {
+                    ggz_cpu(buf, sys, c);
+                }
             }
-            "cpu-usage" => if opts.cpu.usage {
-                cpu_usage(buf, sys, c);
+            "cpu-usage" => {
+                if opts.cpu.usage {
+                    cpu_usage(buf, sys, c);
+                }
             }
-            "cpu-temp" => if opts.cpu.temp {
-                cpu_temperature(buf, c);
+            "cpu-temp" => {
+                if opts.cpu.temp {
+                    cpu_temperature(buf, c);
+                }
             }
-            "cpu-cores" => if opts.cpu.cores {
-                cpu_cores(buf, c);
+            "cpu-cores" => {
+                if opts.cpu.cores {
+                    cpu_cores(buf, c);
+                }
             }
-            "cpu-threads" => if opts.cpu.threads {
-                cpu_threads(buf, sys, c);
+            "cpu-threads" => {
+                if opts.cpu.threads {
+                    cpu_threads(buf, sys, c);
+                }
             }
             _ => {}
         }
     }
-
-
-
-
-
 }
 
 fn cpu_name(buf: &mut String, sys: &System, c: &str) {
     let cpus = sys.cpus();
     if let Some(cpu) = cpus.first() {
-        let _ = writeln!(
-            buf,
-            "{}: {}",
-            parse_color("CPU name", c),
-            cpu.brand().trim()
-        );
+        let _ = writeln!(buf, "{}: {}", parse_color("CPU name", c), cpu.brand().trim());
     } else {
         let _ = writeln!(buf, "CPU: Unknown");
     }
@@ -98,21 +96,16 @@ fn cpu_temperature(buf: &mut String, c: &str) {
     }
 }
 
-fn cpu_threads(
-    buf: &mut String,
-    sys: &System,
-    c: &str,
-) {
+fn cpu_threads(buf: &mut String, sys: &System, c: &str) {
     let cpus = sys.cpus();
     let _ = writeln!(buf, "{}: {}", parse_color("Threads", c), cpus.len());
 }
 
-fn cpu_cores(buf: &mut String, c: &str)  {
+fn cpu_cores(buf: &mut String, c: &str) {
     let _ = writeln!(
         buf,
         "{}: {}",
         parse_color("Cores", c),
         System::physical_core_count().unwrap_or(0)
     );
-
 }

@@ -10,9 +10,9 @@ use std::io;
 
 use allocator::Snapshot;
 use config::Config;
+use parser::Arguments;
 use sysinfo::combine::DisplayOptions;
 use sysinfo::combine::SystemInfo;
-use parser::Arguments;
 
 #[global_allocator]
 static ALLOCATOR: allocator::Allocator = allocator::Allocator;
@@ -60,10 +60,7 @@ fn main() {
     let args = argh::from_env::<Arguments>();
 
     if args.version {
-        let _ = println!(
-            "SysPrint v: {}",
-            env!("CARGO_PKG_VERSION"),
-        );
+        let _ = println!("SysPrint v: {}", env!("CARGO_PKG_VERSION"),);
         return;
     }
 
@@ -161,9 +158,5 @@ fn decide_bool(flag: bool, config_val: bool, config_stronger: bool) -> bool {
     }
 }
 fn decide_string(cli_val: Option<String>, config_val: String, config_stronger: bool) -> String {
-    if config_stronger {
-        config_val
-    } else {
-        cli_val.unwrap_or(config_val)
-    }
+    if config_stronger { config_val } else { cli_val.unwrap_or(config_val) }
 }

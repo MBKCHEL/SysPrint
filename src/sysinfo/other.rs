@@ -13,11 +13,8 @@ pub fn other_info(opts: &DisplayOptions, buf: &mut String, c: &str, start_time: 
     }
 
     if opts.other.header_enabled_other {
-        let _ = writeln!(
-            buf,
-            "{}",
-            parse_color("--- Other INFO ---", &opts.other.header_color_other)
-        );
+        let _ =
+            writeln!(buf, "{}", parse_color("--- Other INFO ---", &opts.other.header_color_other));
     }
 
     for item in &opts.other.order_other {
@@ -156,11 +153,7 @@ fn wm_check(buf: &mut String, c: &str) {
 
 fn get_shell(buf: &mut String, c: &str) {
     let shell_name = if let Ok(shell_path) = env::var("SHELL") {
-        shell_path
-            .split('/')
-            .last()
-            .unwrap_or("Unknown")
-            .to_string()
+        shell_path.split('/').last().unwrap_or("Unknown").to_string()
     } else {
         env::var("ComSpec")
             .map(|p| p.split('\\').last().unwrap_or("cmd.exe").to_string())
@@ -311,13 +304,7 @@ fn local_hm() -> (i32, i32) {
 
 fn system_time(buf: &mut String, c: &str) {
     let (hour, min) = local_hm();
-    let _ = writeln!(
-        buf,
-        "{}: {:02}:{:02}",
-        parse_color("Locale Time", c),
-        hour,
-        min
-    );
+    let _ = writeln!(buf, "{}: {:02}:{:02}", parse_color("Locale Time", c), hour, min);
 }
 
 fn sysprint_info(buf: &mut String, c: &str, start_time: Instant, opts: &DisplayOptions) {
@@ -328,10 +315,5 @@ fn sysprint_info(buf: &mut String, c: &str, start_time: Instant, opts: &DisplayO
         String::new()
     };
 
-    let _ = writeln!(
-        buf,
-        "{}: SysPrint{}",
-        parse_color("Fetch ", c),
-        time_str
-    );
+    let _ = writeln!(buf, "{}: SysPrint{}", parse_color("Fetch ", c), time_str);
 }

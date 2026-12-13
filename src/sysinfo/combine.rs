@@ -114,12 +114,8 @@ impl SystemInfo {
         )
         .unwrap();
 
-        let (_, _, c) = logos::get_logo(
-            &opts.logo,
-            &opts.logo_color,
-            &opts.custom_logo_path,
-        );
-        
+        let (_, _, c) = logos::get_logo(&opts.logo, &opts.logo_color, &opts.custom_logo_path);
+
         let mut parts: Vec<String> = vec![String::new(); opts.order.order.len()];
 
         std::thread::scope(|s| {

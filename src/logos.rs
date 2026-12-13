@@ -112,9 +112,7 @@ pub fn get_logo(
 
     // Android / Termux
     let is_android = Path::new("/system/build.prop").exists()
-        || env::var("PREFIX")
-            .map(|p| p.contains("com.termux"))
-            .unwrap_or(false);
+        || env::var("PREFIX").map(|p| p.contains("com.termux")).unwrap_or(false);
 
     if is_android {
         os_name = "android".to_string();
@@ -138,7 +136,6 @@ pub fn get_logo(
             }
         }
     }
-
 
     if logo != "default" {
         os_name = logo.to_string().to_lowercase();
@@ -166,9 +163,7 @@ pub fn get_logo(
             s if s.contains("zorinos") || s.contains("zorin") => {
                 (include_logo!("zorin.txt"), "blue")
             }
-            s if s.contains("pop") || s.contains("popos") => {
-                (include_logo!("popos.txt"), "blue")
-            }
+            s if s.contains("pop") || s.contains("popos") => (include_logo!("popos.txt"), "blue"),
             s if s.contains("lubuntu") => (include_logo!("lubuntu.txt"), "blue"),
             s if s.contains("kubuntu") => (include_logo!("kubuntu.txt"), "blue"),
             s if s.contains("xubuntu") => (include_logo!("xubuntu.txt"), "blue"),
@@ -195,7 +190,9 @@ pub fn get_logo(
             s if s.contains("nobara") => (include_logo!("nobara.txt"), "magenta"),
             s if s.contains("rocky") => (include_logo!("rocky.txt"), "green"),
             s if s.contains("almalinux") => (include_logo!("almalinux.txt"), "yellow"),
-            s if s.contains("red hat") || s.contains("redhat") || s.contains("rhel") => (include_logo!("redhat.txt"), "red"),
+            s if s.contains("red hat") || s.contains("redhat") || s.contains("rhel") => {
+                (include_logo!("redhat.txt"), "red")
+            }
 
             // Default (Tux)
             s if s.contains("tux") => (include_logo!("tux.txt"), "white"),
@@ -203,15 +200,9 @@ pub fn get_logo(
         }
     };
 
-    let active_color = if custom_color != "default" {
-        custom_color
-    } else {
-        default_color
-    };
-    let logo_lines: Vec<LogoLine> = raw_logo
-        .lines()
-        .map(|line| parse_logo_line(line, active_color, None))
-        .collect();
+    let active_color = if custom_color != "default" { custom_color } else { default_color };
+    let logo_lines: Vec<LogoLine> =
+        raw_logo.lines().map(|line| parse_logo_line(line, active_color, None)).collect();
 
     let max_width = logo_lines.iter().map(|line| line.width).max().unwrap_or(0);
 

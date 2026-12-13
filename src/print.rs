@@ -1,9 +1,10 @@
-use std::io;
 use crate::logos;
 use crate::sysinfo::combine::SystemInfo;
+use std::io;
 
 pub fn render(f: &mut dyn io::Write, info: &SystemInfo) {
-    let (logo_vec, logo_padding, _) = logos::get_logo(&info.logo, &info.logo_color, &info.custom_logo_path);
+    let (logo_vec, logo_padding, _) =
+        logos::get_logo(&info.logo, &info.logo_color, &info.custom_logo_path);
 
     let mut logo_iter = logo_vec.into_iter();
     let mut info_iter = info.buffer.lines();

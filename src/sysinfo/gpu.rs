@@ -10,11 +10,7 @@ pub fn get_gpu_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c:
     }
 
     if opts.gpu.header_enabled_gpu {
-        let _ = writeln!(
-            buf,
-            "{}",
-            parse_color("--- GPU INFO ---", &opts.gpu.header_color_gpu)
-        );
+        let _ = writeln!(buf, "{}", parse_color("--- GPU INFO ---", &opts.gpu.header_color_gpu));
     }
 
     #[cfg(target_os = "linux")]
@@ -91,11 +87,7 @@ fn clean_gpu_name(raw: &str) -> String {
         name = name[1..name.len() - 1].trim().to_string();
     }
 
-    if name.is_empty() {
-        "Unknown GPU".to_string()
-    } else {
-        name
-    }
+    if name.is_empty() { "Unknown GPU".to_string() } else { name }
 }
 
 #[cfg(target_os = "linux")]
@@ -245,10 +237,7 @@ fn get_nvidia_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: 
 
 #[cfg(target_os = "macos")]
 fn get_macos_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> bool {
-    let output = match Command::new("system_profiler")
-        .arg("SPDisplaysDataType")
-        .output()
-    {
+    let output = match Command::new("system_profiler").arg("SPDisplaysDataType").output() {
         Ok(out) => out,
         Err(_) => return false,
     };
@@ -274,12 +263,7 @@ fn get_macos_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> bool 
         return false;
     }
 
-    let _ = writeln!(
-        buf,
-        "{}: {}",
-        parse_color("GPU", c),
-        clean_gpu_name(&gpu_name)
-    );
+    let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_gpu_name(&gpu_name));
     if opts.gpu.vram {
         let _ = writeln!(buf, "{}: {}", parse_color("VRAM", c), vram);
     }
@@ -544,14 +528,9 @@ fn get_freebsd_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> boo
     let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_gpu_name(&name));
 
     if opts.gpu.temp {
-        if let Ok(sysctl_out) = Command::new("sysctl")
-            .arg("-n")
-            .arg("dev.amdtemp.0.core0")
-            .output()
+        if let Ok(sysctl_out) = Command::new("sysctl").arg("-n").arg("dev.amdtemp.0.core0").output()
         {
-            let temp_str = String::from_utf8_lossy(&sysctl_out.stdout)
-                .trim()
-                .to_string();
+            let temp_str = String::from_utf8_lossy(&sysctl_out.stdout).trim().to_string();
             if !temp_str.is_empty() {
                 let _ = writeln!(buf, "{}: {}", parse_color("GPU Temp", c), temp_str);
             }
@@ -563,11 +542,7 @@ fn get_freebsd_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> boo
 
 #[cfg(target_os = "openbsd")]
 fn get_openbsd_gpu_info(_opts: &DisplayOptions, buf: &mut String, c: &str) -> bool {
-    let output = match Command::new("sh")
-        .arg("-c")
-        .arg("pcidump -v | grep -i 'vga'")
-        .output()
-    {
+    let output = match Command::new("sh").arg("-c").arg("pcidump -v | grep -i 'vga'").output() {
         Ok(out) => out,
         Err(_) => return false,
     };
@@ -594,14 +569,11 @@ fn get_openbsd_gpu_info(_opts: &DisplayOptions, buf: &mut String, c: &str) -> bo
 
 #[cfg(target_os = "netbsd")]
 fn get_netbsd_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> bool {
-    let output = match Command::new("sh")
-        .arg("-c")
-        .arg("pcictl pci0 list | grep -i 'display'")
-        .output()
-    {
-        Ok(out) => out,
-        Err(_) => return false,
-    };
+    let output =
+        match Command::new("sh").arg("-c").arg("pcictl pci0 list | grep -i 'display'").output() {
+            Ok(out) => out,
+            Err(_) => return false,
+        };
 
     let text = String::from_utf8_lossy(&output.stdout);
     let line = match text.lines().next() {
@@ -622,10 +594,7 @@ fn get_netbsd_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> bool
     let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_gpu_name(&name));
 
     if opts.gpu.temp {
-        if let Ok(env_out) = Command::new("envstat")
-            .args(["-s", "amdgpu:temperature"])
-            .output()
-        {
+        if let Ok(env_out) = Command::new("envstat").args(["-s", "amdgpu:temperature"]).output() {
             let env_text = String::from_utf8_lossy(&env_out.stdout);
             if let Some(temp_line) = env_text.lines().find(|l| l.contains("degC")) {
                 let parts: Vec<&str> = temp_line.split_whitespace().collect();
@@ -642,10 +611,7 @@ fn get_netbsd_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> bool
 fn get_generic_gpu_name() -> String {
     #[cfg(target_os = "macos")]
     {
-        if let Ok(output) = Command::new("system_profiler")
-            .arg("SPDisplaysDataType")
-            .output()
-        {
+        if let Ok(output) = Command::new("system_profiler").arg("SPDisplaysDataType").output() {
             let text = String::from_utf8_lossy(&output.stdout);
             for line in text.lines() {
                 let trimmed = line.trim();

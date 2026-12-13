@@ -82,11 +82,7 @@ impl Table {
 }
 
 pub fn parse(src: &str) -> Result<Table, String> {
-    let mut p = Parser {
-        s: src,
-        i: 0,
-        line: 1,
-    };
+    let mut p = Parser { s: src, i: 0, line: 1 };
     p.file()
 }
 
