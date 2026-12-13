@@ -6,7 +6,7 @@ license = "GPL-3.0-only"
 authors = ["MBKCHEL"]
 
 [dependencies]
-sysinfo = "0.40.3"
+sysinfo = "0.40.5"
 argh = { version = "0.1.19", default-features = false, features = ["help"] }
 
 [target.'cfg(windows)'.dependencies]
