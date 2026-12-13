@@ -152,6 +152,7 @@ pub fn get_logo(
             s if s.contains("cachyos") => (include_logo!("cachyos.txt"), "green"),
             s if s.contains("manjaro") => (include_logo!("manjaro.txt"), "green"),
             s if s.contains("endeavour") => (include_logo!("endeavour.txt"), "purple"),
+            s if s.contains("steamos") => (include_logo!("steamos.txt"), "blue"),
             s if s.contains("artix") => (include_logo!("artix.txt"), "blue"),
             s if s.contains("arch") => (include_logo!("arch.txt"), "blue"),
 
@@ -191,7 +192,9 @@ pub fn get_logo(
             //Red Hat Family
             s if s.contains("fedora") => (include_logo!("fedora.txt"), "blue"),
             s if s.contains("bazzite") => (include_logo!("bazzite.txt"), "purple"),
+            s if s.contains("nobara") => (include_logo!("nobara.txt"), "magenta"),
             s if s.contains("rocky") => (include_logo!("rocky.txt"), "green"),
+            s if s.contains("almalinux") => (include_logo!("almalinux.txt"), "yellow"),
             s if s.contains("red hat") || s.contains("redhat") || s.contains("rhel") => (include_logo!("redhat.txt"), "red"),
 
             // Default (Tux)
