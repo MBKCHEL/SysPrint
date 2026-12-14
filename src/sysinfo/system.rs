@@ -28,11 +28,7 @@ pub fn system_info(opts: &DisplayOptions, buf: &mut String, c: &str) {
     }
 
     if opts.system.header_enabled_system {
-        let _ = writeln!(
-            buf,
-            "{}",
-            parse_color("--- System INFO ---", &opts.system.header_color_system)
-        );
+        let _ = writeln!(buf, "{}", parse_color(&opts.system.header_name_system, &opts.system.header_color_system));
     }
 
     for item in &opts.system.order_system {

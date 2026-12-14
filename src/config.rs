@@ -124,6 +124,7 @@ section_config! {
     SystemConfig, system {
         enabled: bool = true;
         header_color_system: str = "cyan";
+        header_name_system: str = "--- System info ---";
         header_enabled_system: bool = true;
         os_name: bool = true;
         kernel: bool = true;
@@ -141,6 +142,7 @@ section_config! {
     CpuConfig, cpu {
         enabled: bool = true;
         header_color_cpu: str = "cyan";
+        header_name_cpu: str = "--- CPU info ---";
         header_enabled_cpu: bool = true;
         name: bool = true;
         ghz: bool = true;
@@ -156,6 +158,7 @@ section_config! {
     GpuConfig, gpu {
         enabled: bool = true;
         header_color_gpu: str = "cyan";
+        header_name_gpu: str = "--- GPU info ---";
         header_enabled_gpu: bool = true;
         name: bool = true;
         vram: bool = true;
@@ -167,6 +170,7 @@ section_config! {
     MemoryConfig, memory {
         enabled: bool = true;
         header_color_memory: str = "cyan";
+        header_name_memory: str = "--- Memory info ---";
         header_enabled_memory: bool = true;
         ram: bool = true;
         ram_used: bool = true;
@@ -182,6 +186,7 @@ section_config! {
     OtherConfig, other {
         enabled: bool = true;
         header_color_other: str = "cyan";
+        header_name_other: str = "--- Other info ---";
         header_enabled_other: bool = true;
         de: bool = true;
         fetch_info: bool = true;
@@ -198,6 +203,7 @@ section_config! {
     DisksConfig, disks {
         enabled: bool = true;
         header_color_disk: str = "cyan";
+        header_name_disk: str = "--- Disks info ---";
         header_enabled_disk: bool = true;
         list: bool = true;
     }

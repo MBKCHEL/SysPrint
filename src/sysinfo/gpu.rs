@@ -10,7 +10,7 @@ pub fn get_gpu_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c:
     }
 
     if opts.gpu.header_enabled_gpu {
-        let _ = writeln!(buf, "{}", parse_color("--- GPU INFO ---", &opts.gpu.header_color_gpu));
+        let _ = writeln!(buf, "{}", parse_color(&opts.gpu.header_name_gpu, &opts.gpu.header_color_gpu));
     }
 
     #[cfg(target_os = "linux")]

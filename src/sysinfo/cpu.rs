@@ -9,7 +9,7 @@ pub fn cpu_info(opts: &DisplayOptions, buf: &mut String, sys: &System, c: &str) 
     }
 
     if opts.cpu.header_enabled_cpu {
-        let _ = writeln!(buf, "{}", parse_color("--- CPU INFO ---", &opts.cpu.header_color_cpu));
+        let _ = writeln!(buf, "{}", parse_color(&opts.cpu.header_name_cpu, &opts.cpu.header_color_cpu));
     }
 
     for item in &opts.cpu.order_cpu {

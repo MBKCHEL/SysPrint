@@ -10,8 +10,7 @@ pub fn disk_info(opts: &DisplayOptions, buf: &mut String, c: &str) {
     }
 
     if opts.disks.header_enabled_disk {
-        let _ =
-            writeln!(buf, "{}", parse_color("--- Disks INFO ---", &opts.disks.header_color_disk));
+        let _ = writeln!(buf, "{}", parse_color(&opts.disks.header_name_disk, &opts.disks.header_color_disk));
     }
 
     let disks = Disks::new_with_refreshed_list().unwrap();

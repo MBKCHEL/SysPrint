@@ -13,8 +13,7 @@ pub fn other_info(opts: &DisplayOptions, buf: &mut String, c: &str, start_time: 
     }
 
     if opts.other.header_enabled_other {
-        let _ =
-            writeln!(buf, "{}", parse_color("--- Other INFO ---", &opts.other.header_color_other));
+        let _ = writeln!(buf, "{}", parse_color(&opts.other.header_name_other, &opts.other.header_color_other));
     }
 
     for item in &opts.other.order_other {

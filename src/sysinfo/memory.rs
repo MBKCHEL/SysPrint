@@ -9,11 +9,7 @@ pub fn memory_info(opts: &DisplayOptions, buf: &mut String, sys: &System, c: &st
     }
 
     if opts.memory.header_enabled_memory {
-        let _ = writeln!(
-            buf,
-            "{}",
-            parse_color("--- Memory INFO ---", &opts.memory.header_color_memory)
-        );
+        let _ = writeln!(buf, "{}", parse_color(&opts.memory.header_name_memory, &opts.memory.header_color_memory));
     }
 
     for item in &opts.memory.order_memory {
