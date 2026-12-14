@@ -3,8 +3,24 @@ use crate::sysinfo::combine::DisplayOptions;
 use std::fmt::Write;
 use std::process::Command;
 
-#[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
+pub struct GpuData {
+    name: String,
+    vram: Option<String>,
+    temp: Option<String>,
+}
+
+impl GpuData {
+    fn new(name: String) -> Self {
+        Self { name, vram: None, temp: None }
+    }
+}
+
 pub fn get_gpu_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) {
+    vram_gpu(opts, buf, fast_mode, c);
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
+fn vram_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) {
     if !opts.gpu.enabled {
         return;
     }
@@ -14,47 +30,49 @@ pub fn get_gpu_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c:
     }
 
     #[cfg(target_os = "linux")]
-    if get_linux_sysfs_gpu(opts, buf, fast_mode, c) {
-        return;
-    }
-
-    #[cfg(target_os = "linux")]
-    if get_nvidia_fast_info(opts, buf, fast_mode, c) {
-        return;
-    }
-
-    #[cfg(any(target_os = "linux", windows))]
-    if get_nvidia_info(opts, buf, fast_mode, c) {
-        return;
-    }
+    let data = get_linux_sysfs_gpu(opts, fast_mode)
+        .or_else(|| get_nvidia_fast_info(opts, fast_mode))
+        .or_else(|| get_nvidia_info(opts, fast_mode));
 
     #[cfg(target_os = "macos")]
-    if get_macos_gpu_info(opts, buf, c) {
-        return;
-    }
+    let data = get_macos_gpu_info(opts);
 
     #[cfg(windows)]
-    if get_windows_gpu_info(opts, buf, fast_mode, c) {
-        return;
-    }
+    let data = get_nvidia_info(opts, fast_mode).or_else(|| get_windows_gpu_info(opts, fast_mode));
 
     #[cfg(target_os = "freebsd")]
-    if get_freebsd_gpu_info(opts, buf, c) {
-        return;
-    }
+    let data = get_freebsd_gpu_info(opts);
 
     #[cfg(target_os = "openbsd")]
-    if get_openbsd_gpu_info(opts, buf, c) {
-        return;
-    }
+    let data = get_openbsd_gpu_info();
 
     #[cfg(target_os = "netbsd")]
-    if get_netbsd_gpu_info(opts, buf, c) {
-        return;
-    }
+    let data = get_netbsd_gpu_info(opts);
 
-    let name = clean_gpu_name(&get_generic_gpu_name());
-    let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), name);
+    #[cfg(not(any(
+        target_os = "linux",
+        target_os = "macos",
+        windows,
+        target_os = "freebsd",
+        target_os = "openbsd",
+        target_os = "netbsd"
+    )))]
+    let data: Option<GpuData> = None;
+
+    let data = data.unwrap_or_else(|| GpuData::new(clean_gpu_name(&get_generic_gpu_name())));
+
+    for item in &opts.gpu.order_gpu {
+        match item.as_str() {
+            "gpu-name" => {let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), data.name);}
+            "gpu-vram" => {if let Some(ref vram) = data.vram {
+                let _ = writeln!(buf, "{}: {}", parse_color("VRAM", c), vram);
+            }}
+            "gpu-temp" => {if let Some(ref temp) = data.temp {
+                let _ = writeln!(buf, "{}: {}", parse_color("GPU Temp", c), temp);
+            }}
+            _ => {}
+        }
+    }
 }
 
 fn clean_gpu_name(raw: &str) -> String {
@@ -91,24 +109,17 @@ fn clean_gpu_name(raw: &str) -> String {
 }
 
 #[cfg(target_os = "linux")]
-pub fn get_nvidia_fast_info(
-    opts: &DisplayOptions,
-    buf: &mut String,
-    fast_mode: bool,
-    c: &str,
-) -> bool {
+pub fn get_nvidia_fast_info(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData> {
     use std::fs;
     use std::path::Path;
 
     let gpus_dir = Path::new("/proc/driver/nvidia/gpus");
     if !gpus_dir.exists() {
-        return false;
+        return None;
     }
 
-    let Ok(entries) = fs::read_dir(gpus_dir) else {
-        return false;
-    };
-    let mut found_gpu = false;
+    let entries = fs::read_dir(gpus_dir).ok()?;
+    let mut data = None;
 
     for entry in entries.flatten() {
         let info_path = entry.path().join("information");
@@ -117,29 +128,21 @@ pub fn get_nvidia_fast_info(
                 if line.starts_with("Model:") {
                     if let Some(pos) = line.find(':') {
                         let raw_name = line[pos + 1..].trim();
-                        let _ = writeln!(
-                            buf,
-                            "{}: {}",
-                            parse_color("GPU", c),
-                            clean_gpu_name(raw_name)
-                        );
-                        found_gpu = true;
+                        data = Some(GpuData::new(clean_gpu_name(raw_name)));
                         break;
                     }
                 }
             }
         }
-        if found_gpu {
+        if data.is_some() {
             break;
         }
     }
 
-    if !found_gpu {
-        return false;
-    }
+    let mut data = data?;
 
     if fast_mode || (!opts.gpu.vram && !opts.gpu.temp) {
-        return true;
+        return Some(data);
     }
 
     let output = Command::new("nvidia-smi")
@@ -157,29 +160,26 @@ pub fn get_nvidia_fast_info(
                 if parts.len() == 3 {
                     let used_mb: f64 = parts[0].parse().unwrap_or(0.0);
                     let total_mb: f64 = parts[1].parse().unwrap_or(0.0);
-                    let temp = parts[2];
                     if opts.gpu.vram {
-                        let _ = writeln!(
-                            buf,
-                            "{}: {:.2} GB / {:.2} GB",
-                            parse_color("VRAM", c),
+                        data.vram = Some(format!(
+                            "{:.2} GB / {:.2} GB",
                             used_mb / 1024.0,
                             total_mb / 1024.0
-                        );
+                        ));
                     }
                     if opts.gpu.temp {
-                        let _ = writeln!(buf, "{}: {}°C", parse_color("GPU Temp", c), temp);
+                        data.temp = Some(format!("{}°C", parts[2]));
                     }
                 }
             }
         }
     }
 
-    true
+    Some(data)
 }
 
 #[cfg(any(target_os = "linux", windows))]
-fn get_nvidia_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) -> bool {
+fn get_nvidia_info(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData> {
     let query_args = if fast_mode {
         vec!["--query-gpu=gpu_name", "--format=csv,noheader,nounits"]
     } else {
@@ -189,58 +189,42 @@ fn get_nvidia_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: 
         ]
     };
 
-    let output = Command::new("nvidia-smi").args(&query_args).output();
-
-    let output = match output {
-        Ok(out) => out,
-        Err(_) => return false,
-    };
+    let output = Command::new("nvidia-smi").args(&query_args).output().ok()?;
 
     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
     if stdout.is_empty() {
-        return false;
+        return None;
     }
 
     let parts: Vec<&str> = stdout.split(',').map(|s| s.trim()).collect();
     if parts.is_empty() {
-        return false;
+        return None;
     }
 
-    let name = parts[0];
-    let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_gpu_name(name));
+    let mut data = GpuData::new(clean_gpu_name(parts[0]));
 
     if fast_mode {
-        return true;
+        return Some(data);
     }
 
     if parts.len() >= 4 {
         let mem_total: f64 = parts[1].parse().unwrap_or(0.0) / 1024.0;
         let mem_used: f64 = parts[2].parse().unwrap_or(0.0) / 1024.0;
-        let temp = parts[3];
 
         if opts.gpu.vram {
-            let _ = writeln!(
-                buf,
-                "{}: {:.2} GB / {:.2} GB",
-                parse_color("VRAM", c),
-                mem_used,
-                mem_total
-            );
+            data.vram = Some(format!("{:.2} GB / {:.2} GB", mem_used, mem_total));
         }
         if opts.gpu.temp {
-            let _ = writeln!(buf, "{}: {}°C", parse_color("GPU Temp", c), temp);
+            data.temp = Some(format!("{}°C", parts[3]));
         }
     }
 
-    true
+    Some(data)
 }
 
 #[cfg(target_os = "macos")]
-fn get_macos_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> bool {
-    let output = match Command::new("system_profiler").arg("SPDisplaysDataType").output() {
-        Ok(out) => out,
-        Err(_) => return false,
-    };
+fn get_macos_gpu_info(opts: &DisplayOptions) -> Option<GpuData> {
+    let output = Command::new("system_profiler").arg("SPDisplaysDataType").output().ok()?;
 
     let text = String::from_utf8_lossy(&output.stdout);
     let mut gpu_name = String::new();
@@ -260,15 +244,15 @@ fn get_macos_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> bool 
     }
 
     if gpu_name.is_empty() {
-        return false;
+        return None;
     }
 
-    let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_gpu_name(&gpu_name));
+    let mut data = GpuData::new(clean_gpu_name(&gpu_name));
     if opts.gpu.vram {
-        let _ = writeln!(buf, "{}: {}", parse_color("VRAM", c), vram);
+        data.vram = Some(vram);
     }
 
-    true
+    Some(data)
 }
 
 #[cfg(target_os = "linux")]
@@ -339,18 +323,16 @@ fn lookup_pci_name(vendor_id: u16, device_id: u16) -> Option<String> {
 }
 
 #[cfg(target_os = "linux")]
-fn get_linux_sysfs_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) -> bool {
+fn get_linux_sysfs_gpu(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData> {
     use std::fs;
     use std::path::Path;
 
     let drm_path = Path::new("/sys/class/drm");
     if !drm_path.exists() {
-        return false;
+        return None;
     }
 
-    let Ok(entries) = fs::read_dir(drm_path) else {
-        return false;
-    };
+    let entries = fs::read_dir(drm_path).ok()?;
 
     for entry in entries.flatten() {
         let name_str = entry.file_name().to_string_lossy().into_owned();
@@ -380,10 +362,10 @@ fn get_linux_sysfs_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool,
 
         gpu_name = clean_gpu_name(&gpu_name);
 
-        let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), gpu_name);
+        let mut data = GpuData::new(gpu_name);
 
         if fast_mode {
-            return true;
+            return Some(data);
         }
 
         let vram_used_path = device_path.join("mem_info_vram_used");
@@ -404,13 +386,7 @@ fn get_linux_sysfs_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool,
             if total_bytes > 0.0 {
                 let used_gb = used_bytes / 1024.0 / 1024.0 / 1024.0;
                 let total_gb = total_bytes / 1024.0 / 1024.0 / 1024.0;
-                let _ = writeln!(
-                    buf,
-                    "{}: {:.2} GB / {:.2} GB",
-                    parse_color("VRAM", c),
-                    used_gb,
-                    total_gb
-                );
+                data.vram = Some(format!("{:.2} GB / {:.2} GB", used_gb, total_gb));
             }
         }
 
@@ -422,12 +398,7 @@ fn get_linux_sysfs_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool,
                     if temp_path.exists() {
                         if let Ok(temp_raw) = fs::read_to_string(temp_path) {
                             if let Ok(temp_mc) = temp_raw.trim().parse::<f64>() {
-                                let _ = writeln!(
-                                    buf,
-                                    "{}: {:.0}°C",
-                                    parse_color("GPU Temp", c),
-                                    temp_mc / 1000.0
-                                );
+                                data.temp = Some(format!("{:.0}°C", temp_mc / 1000.0));
                                 break;
                             }
                         }
@@ -436,14 +407,14 @@ fn get_linux_sysfs_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool,
             }
         }
 
-        return true;
+        return Some(data);
     }
 
-    false
+    None
 }
 
 #[cfg(windows)]
-fn get_windows_gpu_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) -> bool {
+fn get_windows_gpu_info(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData> {
     use winreg::RegKey;
     use winreg::enums::*;
 
@@ -451,11 +422,7 @@ fn get_windows_gpu_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool
     let video_key_path =
         r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfba-08002be10318}";
 
-    let Ok(video_key) = hklm.open_subkey(video_key_path) else {
-        return false;
-    };
-
-    let mut found = false;
+    let video_key = hklm.open_subkey(video_key_path).ok()?;
 
     for subkey_name in video_key.enum_keys().flatten() {
         if subkey_name.len() != 4 || !subkey_name.chars().all(|ch| ch.is_ascii_digit()) {
@@ -464,12 +431,10 @@ fn get_windows_gpu_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool
 
         if let Ok(gpu_sub_key) = video_key.open_subkey(&subkey_name) {
             if let Ok(driver_desc) = gpu_sub_key.get_value::<String, _>("DriverDesc") {
-                let clean_name = clean_gpu_name(&driver_desc);
-                let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_name);
-                found = true;
+                let mut data = GpuData::new(clean_gpu_name(&driver_desc));
 
                 if fast_mode {
-                    return true;
+                    return Some(data);
                 }
 
                 if opts.gpu.vram {
@@ -478,36 +443,33 @@ fn get_windows_gpu_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool
                     {
                         let gb = mem_bytes as f64 / 1024.0 / 1024.0 / 1024.0;
                         if gb > 0.0 {
-                            let _ = writeln!(buf, "{}: {:.2} GB", parse_color("VRAM", c), gb);
+                            data.vram = Some(format!("{:.2} GB", gb));
                         }
                     } else if let Ok(mem_bytes) =
                         gpu_sub_key.get_value::<u32, _>("HardwareInformation.MemorySize")
                     {
                         let gb = mem_bytes as f64 / 1024.0 / 1024.0 / 1024.0;
                         if gb > 0.0 {
-                            let _ = writeln!(buf, "{}: {:.2} GB", parse_color("VRAM", c), gb);
+                            data.vram = Some(format!("{:.2} GB", gb));
                         }
                     }
                 }
 
-                break;
+                return Some(data);
             }
         }
     }
 
-    found
+    None
 }
 
 #[cfg(target_os = "freebsd")]
-fn get_freebsd_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> bool {
-    let output = match Command::new("sh")
+fn get_freebsd_gpu_info(opts: &DisplayOptions) -> Option<GpuData> {
+    let output = Command::new("sh")
         .arg("-c")
         .arg("pciconf -lv | grep -B 4 -i 'class=0x03'")
         .output()
-    {
-        Ok(out) => out,
-        Err(_) => return false,
-    };
+        .ok()?;
 
     let text = String::from_utf8_lossy(&output.stdout);
     let mut name = String::new();
@@ -522,36 +484,30 @@ fn get_freebsd_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> boo
     }
 
     if name.is_empty() {
-        return false;
+        return None;
     }
 
-    let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_gpu_name(&name));
+    let mut data = GpuData::new(clean_gpu_name(&name));
 
     if opts.gpu.temp {
         if let Ok(sysctl_out) = Command::new("sysctl").arg("-n").arg("dev.amdtemp.0.core0").output()
         {
             let temp_str = String::from_utf8_lossy(&sysctl_out.stdout).trim().to_string();
             if !temp_str.is_empty() {
-                let _ = writeln!(buf, "{}: {}", parse_color("GPU Temp", c), temp_str);
+                data.temp = Some(temp_str);
             }
         }
     }
 
-    true
+    Some(data)
 }
 
 #[cfg(target_os = "openbsd")]
-fn get_openbsd_gpu_info(_opts: &DisplayOptions, buf: &mut String, c: &str) -> bool {
-    let output = match Command::new("sh").arg("-c").arg("pcidump -v | grep -i 'vga'").output() {
-        Ok(out) => out,
-        Err(_) => return false,
-    };
+fn get_openbsd_gpu_info() -> Option<GpuData> {
+    let output = Command::new("sh").arg("-c").arg("pcidump -v | grep -i 'vga'").output().ok()?;
 
     let text = String::from_utf8_lossy(&output.stdout);
-    let line = match text.lines().next() {
-        Some(l) => l,
-        None => return false,
-    };
+    let line = text.lines().next()?;
 
     let name = if let Some(pos) = line.rfind(':') {
         line[pos + 1..].trim().to_string()
@@ -560,38 +516,28 @@ fn get_openbsd_gpu_info(_opts: &DisplayOptions, buf: &mut String, c: &str) -> bo
     };
 
     if name.is_empty() {
-        return false;
+        return None;
     }
 
-    let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_gpu_name(&name));
-    true
+    Some(GpuData::new(clean_gpu_name(&name)))
 }
 
 #[cfg(target_os = "netbsd")]
-fn get_netbsd_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> bool {
+fn get_netbsd_gpu_info(opts: &DisplayOptions) -> Option<GpuData> {
     let output =
-        match Command::new("sh").arg("-c").arg("pcictl pci0 list | grep -i 'display'").output() {
-            Ok(out) => out,
-            Err(_) => return false,
-        };
+        Command::new("sh").arg("-c").arg("pcictl pci0 list | grep -i 'display'").output().ok()?;
 
     let text = String::from_utf8_lossy(&output.stdout);
-    let line = match text.lines().next() {
-        Some(l) => l,
-        None => return false,
-    };
+    let line = text.lines().next()?;
 
-    let pos = match line.find(':') {
-        Some(p) => p,
-        None => return false,
-    };
+    let pos = line.find(':')?;
 
     let name = line[pos + 1..].trim().to_string();
     if name.is_empty() {
-        return false;
+        return None;
     }
 
-    let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), clean_gpu_name(&name));
+    let mut data = GpuData::new(clean_gpu_name(&name));
 
     if opts.gpu.temp {
         if let Ok(env_out) = Command::new("envstat").args(["-s", "amdgpu:temperature"]).output() {
@@ -599,13 +545,13 @@ fn get_netbsd_gpu_info(opts: &DisplayOptions, buf: &mut String, c: &str) -> bool
             if let Some(temp_line) = env_text.lines().find(|l| l.contains("degC")) {
                 let parts: Vec<&str> = temp_line.split_whitespace().collect();
                 if parts.len() >= 2 {
-                    let _ = writeln!(buf, "{}: {}°C", parse_color("GPU Temp", c), parts[1]);
+                    data.temp = Some(format!("{}°C", parts[1]));
                 }
             }
         }
     }
 
-    true
+    Some(data)
 }
 
 fn get_generic_gpu_name() -> String {

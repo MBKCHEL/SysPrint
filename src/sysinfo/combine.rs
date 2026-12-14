@@ -107,6 +107,14 @@ impl SystemInfo {
             ]
         }
 
+        if opts.gpu.order_gpu.is_empty() {
+            opts.gpu.order_gpu = vec![
+                "gpu-name".into(),
+                "gpu-vram".into(),
+                "gpu-temp".into(),
+            ]
+        }
+
         let _sys = System::new_with_specifics(
             RefreshKind::nothing()
                 .with_cpu(CpuRefreshKind::everything())

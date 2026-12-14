@@ -163,6 +163,7 @@ section_config! {
         name: bool = true;
         vram: bool = true;
         temp: bool = true;
+        order_gpu: list = ["gpu-name", "gpu-vram", "gpu-temp"];
     }
 }
 
