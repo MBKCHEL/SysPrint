@@ -15,6 +15,20 @@ let
     ;
   cfg = config.programs.sysprint;
 
+  colorType = types.enum [
+    "default"
+    "red"
+    "green"
+    "blue"
+    "yellow"
+    "magenta"
+    "purple"
+    "cyan"
+    "white"
+    "black"
+    "orange"
+  ];
+
   toLua =
     attrs:
     let
@@ -44,8 +58,19 @@ let
     in
     fields "" "" attrs;
 
+  # config keys are case-sensitive nix attributes but sysprint treats
+  # `foo-bar` and `foo_bar` as the same key, so unify them before merging
+  normalizeKeys =
+    attrs:
+    lib.mapAttrs' (
+      n: v:
+      lib.nameValuePair (builtins.replaceStrings [ "-" ] [ "_" ] n) (
+        if builtins.isAttrs v then normalizeKeys v else v
+      )
+    ) attrs;
+
   mkSection =
-    name: fields:
+    name: suffix: title: fields:
     mkOption {
       type = types.submodule {
         options = {
@@ -53,6 +78,22 @@ let
             type = types.bool;
             default = true;
             description = "Show the ${name} block";
+          };
+          "header-enabled-${suffix}" = mkOption {
+            type = types.bool;
+            default = true;
+            description = "Show the header above the ${name} block";
+          };
+          "header-name-${suffix}" = mkOption {
+            type = types.str;
+            default = title;
+            example = "── ${name} ──";
+            description = "Header text of the ${name} block";
+          };
+          "header-color-${suffix}" = mkOption {
+            type = colorType;
+            default = "cyan";
+            description = "Header color of the ${name} block";
           };
         }
         // lib.genAttrs fields (
@@ -75,7 +116,7 @@ in
     package = mkOption {
       type = types.package;
       default = mkPackage pkgs;
-      defaultText = lib.literalExpression "pkgs.callPackage ./nix/packages.nix { }";
+      defaultText = lib.literalExpression "pkgs.callPackage ./nix/package.nix { }";
       description = "The sysprint package to use";
     };
 
@@ -86,19 +127,7 @@ in
         description = "Logo to display";
       };
       logo-color = mkOption {
-        type = types.enum [
-          "default"
-          "red"
-          "green"
-          "blue"
-          "yellow"
-          "magenta"
-          "purple"
-          "cyan"
-          "white"
-          "black"
-          "orange"
-        ];
+        type = colorType;
         default = "default";
         description = "Logo color";
       };
@@ -108,28 +137,13 @@ in
         example = "/home/user/custom_logo.txt";
         description = "Path to a custom ASCII logo file";
       };
-      mini-logo-mode = mkOption {
-        type = types.bool;
-        default = false;
-        description = "Mini logo mode";
-      };
 
       fast-mode = mkOption {
         type = types.bool;
         default = false;
         description = "Fast mode";
       };
-      compact-mode = mkOption {
-        type = types.bool;
-        default = false;
-        description = "Compact mode";
-      };
 
-      hide-fetch-info = mkOption {
-        type = types.bool;
-        default = false;
-        description = "Hide 'Fetch: SysPrint'";
-      };
       config-stronger = mkOption {
         type = types.bool;
         default = false;
@@ -139,39 +153,47 @@ in
         default = true;
       };
 
-      system = mkSection "system" [
+      system = mkSection "system" "system" "--- System info ---" [
         "os-name"
         "kernel"
+        "arch"
         "os-version"
         "init"
         "host"
         "user"
         "uptime"
       ];
-      cpu = mkSection "cpu" [
+      cpu = mkSection "cpu" "cpu" "--- CPU info ---" [
         "name"
         "ghz"
         "usage"
         "temp"
         "cores"
         "threads"
-        "architecture"
       ];
-      gpu = mkSection "gpu" [
+      gpu = mkSection "gpu" "gpu" "--- GPU info ---" [
         "name"
         "vram"
         "temp"
       ];
-      memory = mkSection "memory" [ "ram" ];
-      other = mkSection "other" [
+      memory = mkSection "memory" "memory" "--- Memory info ---" [
+        "ram"
+        "ram-used"
+        "ram-total"
+        "swap-used"
+        "swap-total"
+        "swap"
+      ];
+      other = mkSection "other" "other" "--- Other info ---" [
         "de"
+        "fetch-info"
         "wm"
         "terminal"
         "shell"
         "battery"
         "locale-time"
       ];
-      disks = mkSection "disks" [ "list" ];
+      disks = mkSection "disks" "disk" "--- Disks info ---" [ "list" ];
     };
     extraSettings = mkOption {
       type = types.attrsOf types.anything;
@@ -184,14 +206,14 @@ in
       '';
       description = ''
         Extra config.lua keys not covered by `settings` (block order, header, colors, ...).
-        Merged recursively over `settings`.
-      '';
+        Merged recursively over `settings`; `kebab-case` and `snake_case` keys are
+        treated as the same key.'';
     };
   };
   config = mkIf cfg.enable {
     home.packages = [ cfg.package ];
     xdg.configFile."sysprint/config.lua".text =
       "-- Generated by home-manager (programs.sysprint), do not edit\n"
-      + toLua (lib.recursiveUpdate cfg.settings cfg.extraSettings);
+      + toLua (lib.recursiveUpdate (normalizeKeys cfg.settings) (normalizeKeys cfg.extraSettings));
   };
 }
