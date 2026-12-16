@@ -3,7 +3,12 @@ name = "sysprint"
 version = "4.8.5"
 edition = "2024"
 license = "GPL-3.0-only"
-authors = ["MBKCHEL"]
+description = "A fast and lightweight ASCII system information fetch tool."
+authors = ["Ivan Tverdokhleb <mbkchelofficialdev@gmail.com>"]
+repository = "https://github.com/MBKCHEL/SysPrint"
+readme = "README.md"
+keywords = ["system-info", "fetch", "cli", "linux", "ascii"]
+categories = ["command-line-utilities", "os"]
 
 [dependencies]
 sysinfo = "0.40.5"
