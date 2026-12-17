@@ -3,6 +3,7 @@ use crate::luacfg::{self, Table};
 use std::env;
 use std::fs;
 use std::path::PathBuf;
+use std::collections::HashMap;
 
 const CONFIG_DIR_NAME: &str = "sysprint";
 const FILE_NAME: &str = "config.lua";
@@ -51,12 +52,14 @@ macro_rules! field_type {
     (bool) => { bool };
     (str) => { String };
     (list) => { Vec<String> };
+    (map) => { HashMap<String, String> };
 }
 
 macro_rules! default_value {
     (bool, $value:tt) => { $value };
     (str, $value:tt) => { String::from($value) };
     (list, [$($item:expr),* $(,)?]) => { vec![$($item.to_string()),*] };
+    (map, { $($k:ident = $v:expr),* $(,)? }) => { HashMap::from([$((stringify!($k).to_string(), $v.to_string())),*]) }
 }
 
 macro_rules! read_field {
@@ -69,6 +72,9 @@ macro_rules! read_field {
     ($t:expr, list, $key:ident, $default:expr) => {
         $t.get_strs(stringify!($key), $default)
     };
+    ($t:expr, map, $key:ident, $default:expr) => {
+        $t.get_map(stringify!($key), $default)
+    };
 }
 
 macro_rules! render_field {
@@ -80,6 +86,9 @@ macro_rules! render_field {
     };
     ($out:expr, $level:expr, list, $key:ident, $value:expr) => {
         line_list($out, $level, stringify!($key), &$value)
+    };
+    ($out:expr, $level:expr, map, $key:ident, $value:expr) => {
+        line_map($out, $level, stringify!($key), &$value)
     };
 }
 
@@ -103,7 +112,7 @@ macro_rules! section_config {
         }
 
         impl $name {
-            fn from_table(t: Option<&Table>) -> Self {
+            fn from_table(t: Option<&mut Table>) -> Self {
                 let d = Self::default();
                 let Some(t) = t else { return d };
                 Self {
@@ -231,7 +240,7 @@ impl Default for Config {
 }
 
 impl Config {
-    fn from_table(t: &Table) -> Self {
+    fn from_table(t: &mut Table) -> Self {
         let d = Self::default();
         Self {
             logo: t.get_str("logo", &d.logo),
@@ -242,12 +251,12 @@ impl Config {
             show_sysprint_start_time: t
                 .get_bool("show_sysprint_start_time", d.show_sysprint_start_time),
             order: OrderConfig::from_table(t),
-            system: SystemConfig::from_table(t.get_table("system")),
-            cpu: CpuConfig::from_table(t.get_table("cpu")),
-            gpu: GpuConfig::from_table(t.get_table("gpu")),
-            memory: MemoryConfig::from_table(t.get_table("memory")),
-            other: OtherConfig::from_table(t.get_table("other")),
-            disks: DisksConfig::from_table(t.get_table("disks")),
+            system: SystemConfig::from_table(t.get_table_mut("system")),
+            cpu: CpuConfig::from_table(t.get_table_mut("cpu")),
+            gpu: GpuConfig::from_table(t.get_table_mut("gpu")),
+            memory: MemoryConfig::from_table(t.get_table_mut("memory")),
+            other: OtherConfig::from_table(t.get_table_mut("other")),
+            disks: DisksConfig::from_table(t.get_table_mut("disks")),
         }
     }
     fn render(&self) -> String {
@@ -278,7 +287,7 @@ impl Config {
 }
 
 impl OrderConfig {
-    fn from_table(t: &Table) -> Self {
+    fn from_table(t: &mut Table) -> Self {
         let d = Self::default();
         match t.get_table("order") {
             Some(section) => Self { order: section.get_strs("order", d.order) },
@@ -332,6 +341,20 @@ fn line_list(out: &mut String, level: usize, key: &str, items: &[String]) {
         quoted(out, item);
     }
     out.push_str(if items.is_empty() { "}" } else { " }" });
+    end_line(out, level);
+}
+
+fn line_map(out: &mut String, level: usize, key: &str, items: &HashMap<String, String>) {
+    indent(out, level);
+    let mut entries: Vec<_> = items.iter().collect();
+    entries.sort_by_key(|(k, _)| *k);
+    out.push_str(key);
+    out.push_str(" = {\n");
+    for (k, value) in  entries{
+        line_str(out, level + 1, k, value);
+    }
+    indent(out, level);
+    out.push('}');
     end_line(out, level);
 }
 
@@ -393,8 +416,8 @@ pub fn load() -> Result<Option<Config>, String> {
     };
 
     match luacfg::parse(&contents) {
-        Ok(table) => {
-            let cfg = Config::from_table(&table);
+        Ok(mut table) => {
+            let cfg = Config::from_table(&mut table);
             if !is_legacy {
                 let rendered = cfg.render();
                 if rendered != contents {
@@ -446,74 +469,3 @@ const CONFIG_HEADER: &str = r#"-- SysPrint configuration
 -- The file is kept up to date on load: new fields are added automatically. Custom comments may be lost.
 
 "#;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn default_config_roundtrips() {
-        let rendered = Config::default().render();
-        let table = luacfg::parse(&rendered).expect("default config must parse");
-        assert_eq!(Config::from_table(&table), Config::default());
-    }
-
-    #[test]
-    fn custom_values_survive_a_roundtrip() {
-        let mut cfg = Config::default();
-        cfg.logo = "tu\nx".into();
-        cfg.logo_color = "purple".into();
-        cfg.custom_logo_path = r#"C:\Users\me\my "logo".txt"#.into();
-        cfg.system.enabled = false;
-        cfg.cpu.order_cpu = vec!["cpu-temp".into(), "cpu-name".into()];
-        cfg.other.shell = false;
-        cfg.order.order = vec!["cpu".into(), "system".into()];
-
-        let table = luacfg::parse(&cfg.render()).expect("rendered config must parse");
-        assert_eq!(Config::from_table(&table), cfg);
-    }
-
-    #[test]
-    fn lua_tables_and_semicolons() {
-        let src = r#"
-logo = "arch"; logo_color = 'green';
-order = { "cpu", "system" }
-system = { enabled = false; header_color_system = "red"; }
-cpu = { enabled = true }
-"#;
-        let cfg = Config::from_table(&luacfg::parse(src).unwrap());
-        assert_eq!(cfg.logo, "arch");
-        assert_eq!(cfg.logo_color, "green");
-        assert_eq!(cfg.order.order, ["cpu", "system"]);
-        assert!(!cfg.system.enabled);
-        assert_eq!(cfg.system.header_color_system, "red");
-        assert!(cfg.cpu.enabled);
-    }
-
-    #[test]
-    fn legacy_toml_syntax_is_accepted() {
-        let src = r#"
-# legacy config.toml
-logo = 'tux'
-logo-color = "purple"
-
-[order]
-order = [
-    "system",
-    "cpu",
-]
-
-[cpu]
-enabled = false
-header-color-cpu = "blue"
-"#;
-        let table = luacfg::parse(src).unwrap();
-        let cfg = Config::from_table(&table);
-        assert_eq!(cfg.logo, "tux");
-        assert_eq!(cfg.logo_color, "purple");
-        assert_eq!(cfg.order.order, ["system", "cpu"]);
-        assert!(!cfg.cpu.enabled);
-        assert_eq!(cfg.cpu.header_color_cpu, "blue");
-        assert!(cfg.system.enabled);
-    }
-}

@@ -9,6 +9,7 @@
 //! * strings `"..."` / `'...'`, booleans, numbers
 //! * comments `-- line`, `--[[ block ]]` and `# line`
 //! * keys are normalised to snake_case (`logo-color` == `logo_color`)
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Val {
@@ -46,8 +47,31 @@ impl Table {
         self.0.iter_mut().find(|(k, _)| *k == key).map(|(_, v)| v)
     }
 
+    pub fn get_map(&mut self, key: &str, mut default: HashMap<String, String>) -> HashMap<String, String> {
+        match self.get_table(key) {
+            Some(_t) => {
+                if let Some(t) = self.get_table_mut(key) {
+                    for (k, v) in std::mem::take(&mut t.0).into_iter() {
+                        if let Val::Str(s) = v {
+                            default.insert(k, s);
+                        }
+                    }
+                }
+            }
+            _ => {},
+        }
+        default
+    }
+
     pub fn get_table(&self, key: &str) -> Option<&Table> {
         match self.get(key) {
+            Some(Val::Tab(t)) => Some(t),
+            _ => None,
+        }
+    }
+
+    pub fn get_table_mut(&mut self, key: &str) -> Option<&mut Table> {
+        match self.get_mut(key) {
             Some(Val::Tab(t)) => Some(t),
             _ => None,
         }
