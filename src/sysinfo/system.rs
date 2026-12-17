@@ -35,12 +35,12 @@ pub fn system_info(opts: &DisplayOptions, buf: &mut String, c: &str) {
         match item.as_str() {
             "os-name" => {
                 if opts.system.os_name {
-                    os_name(buf, c);
+                    os_name(buf, c, opts);
                 }
             }
             "os-version" => {
                 if opts.system.os_version {
-                    os_version(buf, c);
+                    os_version(buf, c, opts);
                 }
             }
             "kernel" => {
@@ -50,17 +50,17 @@ pub fn system_info(opts: &DisplayOptions, buf: &mut String, c: &str) {
             }
             "init" => {
                 if opts.system.init {
-                    init_info(buf, c);
+                    init_info(buf, c, opts);
                 }
             }
             "host" => {
                 if opts.system.host {
-                    host(buf, c);
+                    host(buf, c, opts);
                 }
             }
             "user" => {
                 if opts.system.user {
-                    user_info(buf, c);
+                    user_info(buf, c, opts);
                 }
             }
             "uptime" => {
@@ -68,7 +68,7 @@ pub fn system_info(opts: &DisplayOptions, buf: &mut String, c: &str) {
                     let _ = writeln!(
                         buf,
                         "{}: {}",
-                        parse_color("Uptime", c),
+                        parse_color(opts.system.naming_system_opts.get("uptime").map_or("Uptime", String::as_str), c),
                         format_uptime(System::uptime().expect("Error getting uptime!"))
                     );
                 }
@@ -78,40 +78,39 @@ pub fn system_info(opts: &DisplayOptions, buf: &mut String, c: &str) {
     }
 
     if !opts.system.kernel && opts.system.arch {
-        let _ = writeln!(buf, "{}: {}", parse_color("Architecture", c), env::consts::ARCH);
+        let _ = writeln!(buf, "{}: {}", parse_color(opts.system.naming_system_opts.get("arch").map_or("Architecture", String::as_str), c), env::consts::ARCH);
     }
 }
 
 // OS_name
-fn os_name(buf: &mut String, c: &str) {
-    let _ = writeln!(buf, "{}: {}", parse_color("OS", c), System::name().unwrap_or_default());
+fn os_name(buf: &mut String, c: &str, opts: &DisplayOptions) {
+    let _ = writeln!(buf, "{}: {}", parse_color(opts.system.naming_system_opts.get("os_name").map_or("OS", String::as_str), c), System::name().unwrap_or_default());
 }
 
 // OS_version
-fn os_version(buf: &mut String, c: &str) {
+fn os_version(buf: &mut String, c: &str, opts: &DisplayOptions) {
     let _ = writeln!(
         buf,
         "{}: {}",
-        parse_color("OS Version", c),
+        parse_color(opts.system.naming_system_opts.get("os_version").map_or("OS Version", String::as_str), c),
         System::os_version().unwrap_or_default()
     );
 }
 
 // Host name
-fn host(buf: &mut String, c: &str) {
-    let _ =
-        writeln!(buf, "{}: {}", parse_color("Host", c), System::host_name().unwrap_or_default());
+fn host(buf: &mut String, c: &str, opts: &DisplayOptions) {
+    let _ = writeln!(buf, "{}: {}",  parse_color(opts.system.naming_system_opts.get("host").map_or("Host", String::as_str), c), System::host_name().unwrap_or_default());
 }
 
 fn check_kernel_and_arch(buf: &mut String, c: &str, opts: &DisplayOptions) {
     let kernel = System::kernel_version().unwrap_or_else(|_| "Unknown".to_string());
     if !opts.system.arch {
-        let _ = writeln!(buf, "{}: {}", parse_color("Kernel", c), kernel);
+        let _ = writeln!(buf, "{}: {}", parse_color(opts.system.naming_system_opts.get("kernel").map_or("Kernel", String::as_str), c), kernel);
         return;
     }
     let arch = env::consts::ARCH;
     let format_kernel = format!("{} ({})", kernel, arch);
-    let _ = writeln!(buf, "{}: {}", parse_color("Kernel", c), format_kernel);
+    let _ = writeln!(buf, "{}: {}", parse_color(opts.system.naming_system_opts.get("kernel").map_or("Kernel", String::as_str), c), format_kernel);
 }
 
 pub fn get_init_system() -> String {
@@ -157,15 +156,15 @@ pub fn get_init_system() -> String {
     }
 }
 
-pub fn init_info(buf: &mut String, c: &str) {
+pub fn init_info(buf: &mut String, c: &str, opts: &DisplayOptions) {
     let init = get_init_system();
-    let _ = writeln!(buf, "{}: {}", parse_color("Init", c), init);
+    let _ = writeln!(buf, "{}: {}", parse_color(opts.system.naming_system_opts.get("init").map_or("Init", String::as_str), c), init);
 }
 
-pub fn user_info(buf: &mut String, c: &str) {
+pub fn user_info(buf: &mut String, c: &str, opts: &DisplayOptions) {
     let username = env::var("USER")
         .or_else(|_| env::var("USERNAME"))
         .unwrap_or_else(|_| "unknown".to_string());
 
-    let _ = writeln!(buf, "{}: {}", parse_color("User", c), username);
+    let _ = writeln!(buf, "{}: {}", parse_color(opts.system.naming_system_opts.get("user").map_or("User", String::as_str), c), username);
 }

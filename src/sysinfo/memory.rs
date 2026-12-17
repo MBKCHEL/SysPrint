@@ -41,7 +41,7 @@ pub fn ram_info(opts: &DisplayOptions, sys: &System, buf: &mut String, c: &str) 
         (false, false) => return,
     };
 
-    let _ = writeln!(buf, "{}: {}", parse_color(label, c), val_str);
+    let _ = writeln!(buf, "{}: {}", parse_color(opts.memory.naming_memory_opts.get("ram").map_or(label, String::as_str), c), val_str);
 }
 
 pub fn swap_info(opts: &DisplayOptions, sys: &System, buf: &mut String, c: &str) {
@@ -59,5 +59,5 @@ pub fn swap_info(opts: &DisplayOptions, sys: &System, buf: &mut String, c: &str)
         (false, false) => return,
     };
 
-    let _ = writeln!(buf, "{}: {}", parse_color(label, c), val_str);
+    let _ = writeln!(buf, "{}: {}", parse_color(opts.memory.naming_memory_opts.get("swap").map_or(label, String::as_str), c), val_str);
 }

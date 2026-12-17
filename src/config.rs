@@ -144,6 +144,16 @@ section_config! {
         user: bool = true;
         uptime: bool = true;
         order_system: list = ["os-name", "kernel", "os-version", "init", "host", "user", "uptime"];
+        naming_system_opts: map = {
+            os_name = "OS",
+            kernel = "Kernel",
+            arch = "Architecture",
+            os_version = "OS Version",
+            init = "Init",
+            host = "Host",
+            user = "User",
+            uptime = "Uptime"
+        };
     }
 }
 
@@ -160,6 +170,14 @@ section_config! {
         cores: bool = true;
         threads: bool = true;
         order_cpu: list = ["cpu-name", "cpu-ghz", "cpu-usage", "cpu-temp", "cpu-cores", "cpu-threads"];
+        naming_cpu_opts: map = {
+            cpu_name = "CPU name",
+            cpu_ghz = "GHz",
+            cpu_usage = "CPU Usage",
+            cpu_temp = "CPU Temp",
+            cpu_cores = "Cores",
+            cpu_threads = "Threads",
+        };
     }
 }
 
@@ -173,6 +191,11 @@ section_config! {
         vram: bool = true;
         temp: bool = true;
         order_gpu: list = ["gpu-name", "gpu-vram", "gpu-temp"];
+        naming_gpu_opts: map = {
+            gpu_name = "GPU",
+            gpu_vram = "VRAM",
+            gpu_temp = "GPU Temp",
+        };
     }
 }
 
@@ -189,6 +212,10 @@ section_config! {
         swap_total: bool = true;
         swap: bool = true;
         order_memory: list = ["ram", "swap"];
+        naming_memory_opts: map = {
+            ram = "RAM",
+            swap = "Swap",
+        };
     }
 }
 
@@ -204,8 +231,17 @@ section_config! {
         terminal: bool = true;
         shell: bool = true;
         battery: bool = true;
-        locale_time: bool = true;
-        order_other: list = ["de", "fetch-info", "wm", "terminal", "shell", "battery", "locale-time"];
+        local_time: bool = true;
+        order_other: list = ["de", "fetch-info", "wm", "terminal", "shell", "battery", "local-time"];
+        naming_other_opts: map = {
+            de = "DE",
+            fetch_info = "Fetch",
+            wm = "WM",
+            terminal = "Terminal",
+            shell = "Shell",
+            battery = "Battery",
+            local_time = "Local Time"
+        };
     }
 }
 

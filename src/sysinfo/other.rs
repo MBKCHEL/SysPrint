@@ -20,7 +20,7 @@ pub fn other_info(opts: &DisplayOptions, buf: &mut String, c: &str, start_time: 
         match item.as_str() {
             "de" => {
                 if opts.other.de {
-                    de_check(buf, c);
+                    de_check(buf, c, opts);
                 }
             }
             "fetch-info" => {
@@ -30,29 +30,29 @@ pub fn other_info(opts: &DisplayOptions, buf: &mut String, c: &str, start_time: 
             }
             "wm" => {
                 if opts.other.wm {
-                    wm_check(buf, c);
+                    wm_check(buf, c, opts);
                 }
             }
             "terminal" => {
                 if opts.other.terminal {
-                    terminal_info(buf, c);
+                    terminal_info(buf, c, opts);
                 }
             }
             "shell" => {
                 if opts.other.shell {
-                    get_shell(buf, c);
+                    get_shell(buf, c, opts);
                 }
             }
 
             "battery" => {
                 if opts.other.battery {
-                    battery_info(buf, c);
+                    battery_info(buf, c, opts);
                 }
             }
 
-            "localetime" => {
-                if opts.other.locale_time {
-                    system_time(buf, c);
+            "local-time" => {
+                if opts.other.local_time {
+                    system_time(buf, c, opts);
                 }
             }
             _ => {}
@@ -60,7 +60,7 @@ pub fn other_info(opts: &DisplayOptions, buf: &mut String, c: &str, start_time: 
     }
 }
 
-fn de_check(buf: &mut String, c: &str) {
+fn de_check(buf: &mut String, c: &str, opts: &DisplayOptions) {
     let desktop = if cfg!(windows) {
         "Explorer".to_string()
     } else {
@@ -69,10 +69,10 @@ fn de_check(buf: &mut String, c: &str) {
             .unwrap_or_else(|_| "Unknown".to_string())
     };
 
-    let _ = writeln!(buf, "{}: {}", parse_color("DE", c), desktop);
+    let _ = writeln!(buf, "{}: {}", parse_color(opts.other.naming_other_opts.get("de").map_or("DE", String::as_str), c), desktop);
 }
 
-fn wm_check(buf: &mut String, c: &str) {
+fn wm_check(buf: &mut String, c: &str, opts: &DisplayOptions) {
     let wm = if cfg!(target_os = "windows") {
         if env::var("GLAZEWM_VERSION").is_ok() {
             "GlazeWM".to_string()
@@ -147,10 +147,10 @@ fn wm_check(buf: &mut String, c: &str) {
         wm
     };
 
-    let _ = writeln!(buf, "{}: {}", parse_color("WM", c), wm_display);
+    let _ = writeln!(buf, "{}: {}", parse_color(opts.other.naming_other_opts.get("wm").map_or("WM", String::as_str), c), wm_display);
 }
 
-fn get_shell(buf: &mut String, c: &str) {
+fn get_shell(buf: &mut String, c: &str, opts: &DisplayOptions) {
     let shell_name = if let Ok(shell_path) = env::var("SHELL") {
         shell_path.split('/').last().unwrap_or("Unknown").to_string()
     } else {
@@ -159,10 +159,10 @@ fn get_shell(buf: &mut String, c: &str) {
             .unwrap_or_else(|_| "Unknown".to_string())
     };
 
-    let _ = writeln!(buf, "{}: {}", parse_color("Shell", c), shell_name);
+    let _ = writeln!(buf, "{}: {}", parse_color(opts.other.naming_other_opts.get("shell").map_or("Shell", String::as_str), c), shell_name);
 }
 
-fn terminal_info(buf: &mut String, c: &str) {
+fn terminal_info(buf: &mut String, c: &str, opts: &DisplayOptions) {
     let term = if cfg!(windows) {
         "cmd".to_string()
     } else {
@@ -172,10 +172,10 @@ fn terminal_info(buf: &mut String, c: &str) {
             .unwrap_or_else(|| env::var("TERM").unwrap_or_else(|_| "Unknown".to_string()))
     };
 
-    let _ = writeln!(buf, "{}: {}", parse_color("Terminal", c), term);
+    let _ = writeln!(buf, "{}: {}", parse_color(opts.other.naming_other_opts.get("terminal").map_or("Terminal", String::as_str), c), term);
 }
 
-fn battery_info(buf: &mut String, c: &str) {
+fn battery_info(buf: &mut String, c: &str, opts: &DisplayOptions) {
     #[allow(unused_mut)]
     let mut battery_str = String::new();
 
@@ -236,7 +236,7 @@ fn battery_info(buf: &mut String, c: &str) {
     }
 
     if !battery_str.is_empty() {
-        let _ = writeln!(buf, "{}: {}", parse_color("Battery", c), battery_str);
+        let _ = writeln!(buf, "{}: {}", parse_color(opts.other.naming_other_opts.get("battery").map_or("Battery", String::as_str), c), battery_str);
     }
 }
 
@@ -301,9 +301,9 @@ fn local_hm() -> (i32, i32) {
     (st.hour as i32, st.minute as i32)
 }
 
-fn system_time(buf: &mut String, c: &str) {
+fn system_time(buf: &mut String, c: &str, opts: &DisplayOptions) {
     let (hour, min) = local_hm();
-    let _ = writeln!(buf, "{}: {:02}:{:02}", parse_color("Locale Time", c), hour, min);
+    let _ = writeln!(buf, "{}: {:02}:{:02}", parse_color(opts.other.naming_other_opts.get("local_time").map_or("Local Time", String::as_str), c), hour, min);
 }
 
 fn sysprint_info(buf: &mut String, c: &str, start_time: Instant, opts: &DisplayOptions) {
@@ -314,5 +314,5 @@ fn sysprint_info(buf: &mut String, c: &str, start_time: Instant, opts: &DisplayO
         String::new()
     };
 
-    let _ = writeln!(buf, "{}: SysPrint{}", parse_color("Fetch ", c), time_str);
+    let _ = writeln!(buf, "{}: SysPrint{}", parse_color(opts.other.naming_other_opts.get("fetch_info").map_or("Fetch", String::as_str), c), time_str);
 }

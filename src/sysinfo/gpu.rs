@@ -63,12 +63,12 @@ fn vram_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) {
 
     for item in &opts.gpu.order_gpu {
         match item.as_str() {
-            "gpu-name" => {let _ = writeln!(buf, "{}: {}", parse_color("GPU", c), data.name);}
+            "gpu-name" => {let _ = writeln!(buf, "{}: {}", parse_color(opts.gpu.naming_gpu_opts.get("gpu_name").map_or("GPU", String::as_str), c), data.name);}
             "gpu-vram" => {if let Some(ref vram) = data.vram {
-                let _ = writeln!(buf, "{}: {}", parse_color("VRAM", c), vram);
+                let _ = writeln!(buf, "{}: {}", parse_color(opts.gpu.naming_gpu_opts.get("gpu_vram").map_or("VRAM", String::as_str), c), vram);
             }}
             "gpu-temp" => {if let Some(ref temp) = data.temp {
-                let _ = writeln!(buf, "{}: {}", parse_color("GPU Temp", c), temp);
+                let _ = writeln!(buf, "{}: {}", parse_color(opts.gpu.naming_gpu_opts.get("gpu_temp").map_or("GPU Temp", String::as_str), c), temp);
             }}
             _ => {}
         }

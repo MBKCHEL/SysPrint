@@ -16,32 +16,32 @@ pub fn cpu_info(opts: &DisplayOptions, buf: &mut String, sys: &System, c: &str) 
         match item.as_str() {
             "cpu-name" => {
                 if opts.cpu.name {
-                    cpu_name(buf, sys, c);
+                    cpu_name(buf, sys, c, opts);
                 }
             }
             "cpu-ghz" => {
                 if opts.cpu.ghz {
-                    ggz_cpu(buf, sys, c);
+                    ghz_cpu(buf, sys, c, opts);
                 }
             }
             "cpu-usage" => {
                 if opts.cpu.usage {
-                    cpu_usage(buf, sys, c);
+                    cpu_usage(buf, sys, c, opts);
                 }
             }
             "cpu-temp" => {
                 if opts.cpu.temp {
-                    cpu_temperature(buf, c);
+                    cpu_temperature(buf, c, opts);
                 }
             }
             "cpu-cores" => {
                 if opts.cpu.cores {
-                    cpu_cores(buf, c);
+                    cpu_cores(buf, c, opts);
                 }
             }
             "cpu-threads" => {
                 if opts.cpu.threads {
-                    cpu_threads(buf, sys, c);
+                    cpu_threads(buf, sys, c, opts);
                 }
             }
             _ => {}
@@ -49,33 +49,34 @@ pub fn cpu_info(opts: &DisplayOptions, buf: &mut String, sys: &System, c: &str) 
     }
 }
 
-fn cpu_name(buf: &mut String, sys: &System, c: &str) {
+fn cpu_name(buf: &mut String, sys: &System, c: &str, opts: &DisplayOptions) {
     let cpus = sys.cpus();
     if let Some(cpu) = cpus.first() {
-        let _ = writeln!(buf, "{}: {}", parse_color("CPU name", c), cpu.brand().trim());
+        let _ = writeln!(buf, "{}: {}", parse_color(opts.cpu.naming_cpu_opts.get("cpu_name").map_or("CPU name", String::as_str), c), cpu.brand().trim());
+
     } else {
         let _ = writeln!(buf, "CPU: Unknown");
     }
 }
 
-fn ggz_cpu(buf: &mut String, sys: &System, c: &str) {
+fn ghz_cpu(buf: &mut String, sys: &System, c: &str, opts: &DisplayOptions) {
     let cpus = sys.cpus();
     if let Some(cpu) = cpus.first() {
         let freq_ghz = cpu.frequency() as f64 / 1000.0;
-        let _ = writeln!(buf, "{}: {:.2} GHz", parse_color("GHz", c), freq_ghz);
+        let _ = writeln!(buf, "{}: {:.2}", parse_color(opts.cpu.naming_cpu_opts.get("cpu_ghz").map_or("CPU name", String::as_str), c), freq_ghz);
     }
 }
 
-fn cpu_usage(buf: &mut String, sys: &System, c: &str) {
+fn cpu_usage(buf: &mut String, sys: &System, c: &str, opts: &DisplayOptions) {
     let usage = sys.global_cpu_usage();
-    if usage > 99.9 && cfg!(target_os = "windows") {
+    if cfg!(target_os = "windows") {
         let _ = writeln!(buf, "{}: N/A", parse_color("CPU Usage", c));
     } else {
-        let _ = writeln!(buf, "{}: {:.1}%", parse_color("CPU Usage", c), usage);
+        let _ = writeln!(buf, "{}: {:.1}%", parse_color(opts.cpu.naming_cpu_opts.get("cpu_usage").map_or("CPU Usage", String::as_str), c), usage);
     }
 }
 
-fn cpu_temperature(buf: &mut String, c: &str) {
+fn cpu_temperature(buf: &mut String, c: &str, opts: &DisplayOptions) {
     let components = Components::new_with_refreshed_list().unwrap();
     let cpu_temp = components.iter().find_map(|comp| {
         let label = comp.label().to_lowercase();
@@ -92,20 +93,20 @@ fn cpu_temperature(buf: &mut String, c: &str) {
     });
 
     if let Some(temp) = cpu_temp {
-        let _ = writeln!(buf, "{}: {:.1}°C", parse_color("CPU Temp", c), temp);
+        let _ = writeln!(buf, "{}: {:.1}°C", parse_color(opts.cpu.naming_cpu_opts.get("cpu_temp").map_or("CPU Temp", String::as_str), c), temp);
     }
 }
 
-fn cpu_threads(buf: &mut String, sys: &System, c: &str) {
+fn cpu_threads(buf: &mut String, sys: &System, c: &str, opts: &DisplayOptions) {
     let cpus = sys.cpus();
-    let _ = writeln!(buf, "{}: {}", parse_color("Threads", c), cpus.len());
+    let _ = writeln!(buf, "{}: {}", parse_color(opts.cpu.naming_cpu_opts.get("cpu_threads").map_or("Threads", String::as_str), c), cpus.len());
 }
 
-fn cpu_cores(buf: &mut String, c: &str) {
+fn cpu_cores(buf: &mut String, c: &str, opts: &DisplayOptions) {
     let _ = writeln!(
         buf,
         "{}: {}",
-        parse_color("Cores", c),
+        parse_color(opts.cpu.naming_cpu_opts.get("cpu_cores").map_or("Cores", String::as_str), c),
         System::physical_core_count().unwrap_or(0)
     );
 }

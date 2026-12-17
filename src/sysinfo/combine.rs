@@ -103,7 +103,7 @@ impl SystemInfo {
                 "terminal".into(),
                 "shell".into(),
                 "battery".into(),
-                "locale-time".into(),
+                "local-time".into(),
             ]
         }
 
