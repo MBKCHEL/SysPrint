@@ -176,7 +176,7 @@ dependencies = [
 
 [[package]]
 name = "sysprint"
-version = "4.8.6"
+version = "4.8.7"
 dependencies = [
  "argh",
  "sysinfo",
