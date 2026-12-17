@@ -146,7 +146,7 @@ pub fn get_logo(
     } else {
         match os_name.as_str() {
             // Arch Based
-            s if s.contains("cachyos") => (include_logo!("cachyos.txt"), "green"),
+            s if s.contains("cachyos") => (include_logo!("cachyos.txt"), "cyan"),
             s if s.contains("manjaro") => (include_logo!("manjaro.txt"), "green"),
             s if s.contains("endeavour") => (include_logo!("endeavour.txt"), "purple"),
             s if s.contains("steamos") => (include_logo!("steamos.txt"), "blue"),
