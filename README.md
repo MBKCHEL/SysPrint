@@ -63,6 +63,16 @@ system = {
     user = true,
     uptime = true,
     order_system = { "os-name", "kernel", "os-version", "init", "host", "user", "uptime" },
+    naming_system_opts = {
+        arch = "Architecture",
+        host = "Host",
+        init = "Init",
+        kernel = "Kernel",
+        os_name = "OS",
+        os_version = "OS Version",
+        uptime = "Uptime",
+        user = "User",
+    },
 }
 
 cpu = {
@@ -77,6 +87,14 @@ cpu = {
     cores = false,
     threads = false,
     order_cpu = { "cpu-name", "cpu-ghz", "cpu-usage", "cpu-temp", "cpu-cores", "cpu-threads" },
+    naming_cpu_opts = {
+        cpu_cores = "Cores",
+        cpu_ghz = "GHz",
+        cpu_name = "CPU name",
+        cpu_temp = "CPU Temp",
+        cpu_threads = "Threads",
+        cpu_usage = "CPU Usage",
+    },
 }
 
 gpu = {
@@ -88,6 +106,11 @@ gpu = {
     vram = true,
     temp = true,
     order_gpu = { "gpu-name", "gpu-vram", "gpu-temp" },
+    naming_gpu_opts = {
+        gpu_name = "GPU",
+        gpu_temp = "GPU Temp",
+        gpu_vram = "VRAM",
+    },
 }
 
 memory = {
@@ -102,6 +125,10 @@ memory = {
     swap_total = true,
     swap = false,
     order_memory = { "ram", "swap" },
+    naming_memory_opts = {
+        ram = "RAM",
+        swap = "Swap",
+    },
 }
 
 other = {
@@ -115,8 +142,17 @@ other = {
     terminal = true,
     shell = true,
     battery = false,
-    locale_time = false,
+    local_time = true,
     order_other = { "de", "fetch-info", "wm", "terminal", "shell", "battery", "locale-time" },
+    naming_other_opts = {
+        battery = "Battery",
+        de = "DE",
+        fetch_info = "Fetch",
+        local_time = "Local Time",
+        shell = "Shell",
+        terminal = "Terminal",
+        wm = "WM",
+    },
 }
 
 disks = {
@@ -126,7 +162,6 @@ disks = {
     header_enabled_disk = true,
     list = true,
 }
-
 ```
 Example configuration via Nix - [NixConfig](nix/example_configuration.nix)
 
