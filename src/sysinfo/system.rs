@@ -177,7 +177,7 @@ pub fn user_info(buf: &mut String, c: &str, opts: &DisplayOptions) {
         .unwrap_or_else(|_| "unknown".to_string());
 
     let _ = writeln!(buf, "{}{} {}", parse_color(opts.system.naming_system_opts.get("user").map_or("User", String::as_str), c), opts.system.custom_separator_system
-        .get("kernel").map_or(":", String::as_str), username);
+        .get("user").map_or(":", String::as_str), username);
 }
 
 pub fn uptime(buf: &mut String, c: &str, opts: &DisplayOptions) {
