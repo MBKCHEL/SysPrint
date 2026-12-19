@@ -2,6 +2,7 @@
 /target
 /logs
 /idea
+/.idea
 sysprint-bin/
 *.SRCINFO
 PKGBUILD

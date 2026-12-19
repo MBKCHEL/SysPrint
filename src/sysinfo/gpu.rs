@@ -63,12 +63,15 @@ fn vram_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) {
 
     for item in &opts.gpu.order_gpu {
         match item.as_str() {
-            "gpu-name" => {let _ = writeln!(buf, "{}: {}", parse_color(opts.gpu.naming_gpu_opts.get("gpu_name").map_or("GPU", String::as_str), c), data.name);}
+            "gpu-name" => {let _ = writeln!(buf, "{}{} {}", parse_color(opts.gpu.naming_gpu_opts.get("gpu_name").map_or("GPU", String::as_str), c), opts.gpu.custom_separator_gpu
+                .get("gpu_name").map_or(":", String::as_str), data.name);}
             "gpu-vram" => {if let Some(ref vram) = data.vram {
-                let _ = writeln!(buf, "{}: {}", parse_color(opts.gpu.naming_gpu_opts.get("gpu_vram").map_or("VRAM", String::as_str), c), vram);
+                let _ = writeln!(buf, "{}{} {}", parse_color(opts.gpu.naming_gpu_opts.get("gpu_vram").map_or("VRAM", String::as_str), c), opts.gpu.custom_separator_gpu
+                    .get("gpu_vram").map_or(":", String::as_str), vram);
             }}
             "gpu-temp" => {if let Some(ref temp) = data.temp {
-                let _ = writeln!(buf, "{}: {}", parse_color(opts.gpu.naming_gpu_opts.get("gpu_temp").map_or("GPU Temp", String::as_str), c), temp);
+                let _ = writeln!(buf, "{}{} {}", parse_color(opts.gpu.naming_gpu_opts.get("gpu_temp").map_or("GPU Temp", String::as_str), c), opts.gpu.custom_separator_gpu
+                    .get("gpu_temp").map_or(":", String::as_str),temp);
             }}
             _ => {}
         }

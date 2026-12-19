@@ -135,6 +135,15 @@ section_config! {
         header_color_system: str = "cyan";
         header_name_system: str = "--- System info ---";
         header_enabled_system: bool = true;
+        custom_separator_system: map = {
+            os_name = ":",
+            kernel = ":",
+            os_version = ":",
+            init = ":",
+            host = ":",
+            user = ":",
+            uptime = ":"
+        };
         os_name: bool = true;
         kernel: bool = true;
         arch: bool = true;
@@ -163,6 +172,14 @@ section_config! {
         header_color_cpu: str = "cyan";
         header_name_cpu: str = "--- CPU info ---";
         header_enabled_cpu: bool = true;
+        custom_separator_cpu: map = {
+            cpu_name = ":",
+            cpu_ghz = ":",
+            cpu_usage = ":",
+            cpu_temp = ":",
+            cpu_cores = ":",
+            cpu_threads = ":",
+        };
         name: bool = true;
         ghz: bool = true;
         usage: bool = true;
@@ -187,6 +204,11 @@ section_config! {
         header_color_gpu: str = "cyan";
         header_name_gpu: str = "--- GPU info ---";
         header_enabled_gpu: bool = true;
+        custom_separator_gpu: map = {
+            gpu_name = ":",
+            gpu_vram = ":",
+            gpu_temp = ":",
+        };
         name: bool = true;
         vram: bool = true;
         temp: bool = true;
@@ -205,6 +227,10 @@ section_config! {
         header_color_memory: str = "cyan";
         header_name_memory: str = "--- Memory info ---";
         header_enabled_memory: bool = true;
+        custom_separator_memory: map = {
+            ram = ":",
+            swap = ":"
+        };
         ram: bool = true;
         ram_used: bool = true;
         ram_total: bool = true;
@@ -225,6 +251,15 @@ section_config! {
         header_color_other: str = "cyan";
         header_name_other: str = "--- Other info ---";
         header_enabled_other: bool = true;
+        custom_separator_other: map = {
+            de = ":",
+            fetch_info = ":",
+            wm = ":",
+            terminal = ":",
+            shell = ":",
+            battery = ":",
+            local_time = ":"
+        };
         de: bool = true;
         fetch_info: bool = true;
         wm: bool = true;
@@ -250,6 +285,9 @@ section_config! {
         enabled: bool = true;
         header_color_disk: str = "cyan";
         header_name_disk: str = "--- Disks info ---";
+        custom_separator_disk: map = {
+            disks = ":"
+        };
         header_enabled_disk: bool = true;
         list: bool = true;
     }

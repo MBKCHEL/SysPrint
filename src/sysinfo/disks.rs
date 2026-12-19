@@ -22,8 +22,10 @@ pub fn disk_info(opts: &DisplayOptions, buf: &mut String, c: &str) {
         let mount_point = disk.mount_point().to_string_lossy();
         let _ = writeln!(
             buf,
-            "{}: {:.2} GB / {:.2} GB ({})",
-            parse_color(&mount_point, c),
+            "{}{} {:.2} GB / {:.2} GB ({})",
+            parse_color(&mount_point, c), 
+            opts.disks.custom_separator_disk
+        .get("disks").map_or(":", String::as_str),
             used_gb,
             total_gb,
             disk.file_system().to_string_lossy()

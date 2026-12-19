@@ -69,7 +69,8 @@ fn de_check(buf: &mut String, c: &str, opts: &DisplayOptions) {
             .unwrap_or_else(|_| "Unknown".to_string())
     };
 
-    let _ = writeln!(buf, "{}: {}", parse_color(opts.other.naming_other_opts.get("de").map_or("DE", String::as_str), c), desktop);
+    let _ = writeln!(buf, "{}{} {}", parse_color(opts.other.naming_other_opts.get("de").map_or("DE", String::as_str), c), opts.other.custom_separator_other
+        .get("de").map_or(":", String::as_str),desktop);
 }
 
 fn wm_check(buf: &mut String, c: &str, opts: &DisplayOptions) {
@@ -147,7 +148,8 @@ fn wm_check(buf: &mut String, c: &str, opts: &DisplayOptions) {
         wm
     };
 
-    let _ = writeln!(buf, "{}: {}", parse_color(opts.other.naming_other_opts.get("wm").map_or("WM", String::as_str), c), wm_display);
+    let _ = writeln!(buf, "{}{} {}", parse_color(opts.other.naming_other_opts.get("wm").map_or("WM", String::as_str), c), opts.other.custom_separator_other
+        .get("wm").map_or(":", String::as_str),wm_display);
 }
 
 fn get_shell(buf: &mut String, c: &str, opts: &DisplayOptions) {
@@ -159,7 +161,8 @@ fn get_shell(buf: &mut String, c: &str, opts: &DisplayOptions) {
             .unwrap_or_else(|_| "Unknown".to_string())
     };
 
-    let _ = writeln!(buf, "{}: {}", parse_color(opts.other.naming_other_opts.get("shell").map_or("Shell", String::as_str), c), shell_name);
+    let _ = writeln!(buf, "{}{} {}", parse_color(opts.other.naming_other_opts.get("shell").map_or("Shell", String::as_str), c), opts.other.custom_separator_other
+        .get("shell").map_or(":", String::as_str),shell_name);
 }
 
 fn terminal_info(buf: &mut String, c: &str, opts: &DisplayOptions) {
@@ -172,7 +175,8 @@ fn terminal_info(buf: &mut String, c: &str, opts: &DisplayOptions) {
             .unwrap_or_else(|| env::var("TERM").unwrap_or_else(|_| "Unknown".to_string()))
     };
 
-    let _ = writeln!(buf, "{}: {}", parse_color(opts.other.naming_other_opts.get("terminal").map_or("Terminal", String::as_str), c), term);
+    let _ = writeln!(buf, "{}{} {}", parse_color(opts.other.naming_other_opts.get("terminal").map_or("Terminal", String::as_str), c), opts.other.custom_separator_other
+        .get("terminal").map_or(":", String::as_str),term);
 }
 
 fn battery_info(buf: &mut String, c: &str, opts: &DisplayOptions) {
@@ -236,7 +240,8 @@ fn battery_info(buf: &mut String, c: &str, opts: &DisplayOptions) {
     }
 
     if !battery_str.is_empty() {
-        let _ = writeln!(buf, "{}: {}", parse_color(opts.other.naming_other_opts.get("battery").map_or("Battery", String::as_str), c), battery_str);
+        let _ = writeln!(buf, "{}{} {}", parse_color(opts.other.naming_other_opts.get("battery").map_or("Battery", String::as_str), c), opts.other.custom_separator_other
+            .get("battery").map_or(":", String::as_str),battery_str);
     }
 }
 
@@ -303,7 +308,8 @@ fn local_hm() -> (i32, i32) {
 
 fn system_time(buf: &mut String, c: &str, opts: &DisplayOptions) {
     let (hour, min) = local_hm();
-    let _ = writeln!(buf, "{}: {:02}:{:02}", parse_color(opts.other.naming_other_opts.get("local_time").map_or("Local Time", String::as_str), c), hour, min);
+    let _ = writeln!(buf, "{}{} {:02}:{:02}", parse_color(opts.other.naming_other_opts.get("local_time").map_or("Local Time", String::as_str), c), opts.other.custom_separator_other
+        .get("local_time").map_or(":", String::as_str),hour, min);
 }
 
 fn sysprint_info(buf: &mut String, c: &str, start_time: Instant, opts: &DisplayOptions) {
@@ -314,5 +320,6 @@ fn sysprint_info(buf: &mut String, c: &str, start_time: Instant, opts: &DisplayO
         String::new()
     };
 
-    let _ = writeln!(buf, "{}: SysPrint{}", parse_color(opts.other.naming_other_opts.get("fetch_info").map_or("Fetch", String::as_str), c), time_str);
+    let _ = writeln!(buf, "{}{} SysPrint{}", parse_color(opts.other.naming_other_opts.get("fetch_info").map_or("Fetch", String::as_str), c), opts.other.custom_separator_other
+        .get("fetch_info").map_or(":", String::as_str), time_str);
 }
