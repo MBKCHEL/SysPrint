@@ -182,6 +182,7 @@ pub fn get_logo(
             s if s.contains("windows") => (include_logo!("windows.txt"), "blue"),
             s if s.contains("gentoo") => (include_logo!("gentoo.txt"), "white"),
             s if s.contains("alpine") => (include_logo!("alpine.txt"), "purple"),
+            s if s.contains("chimera") => (include_logo!("chimera.txt"), "purple"),
             s if s.contains("darwin") || s.contains("mac") => (include_logo!("apple.txt"), "white"),
 
             //Red Hat Family
