@@ -1,6 +1,6 @@
 [package]
 name = "sysprint"
-version = "4.8.9"
+version = "4.9.0"
 edition = "2024"
 license = "GPL-3.0-only"
 description = "A fast and lightweight ASCII system information fetch tool."
