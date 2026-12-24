@@ -172,7 +172,7 @@ pub fn get_logo(
             // BSD
             s if s.contains("freebsd") => (include_logo!("freebsd.txt"), "red"),
             s if s.contains("netbsd") => (include_logo!("netbsd.txt"), "orange"),
-            s if s.contains("openbsd") => (include_logo!("openbsd.txt"), "orange"),
+            s if s.contains("openbsd") => (include_logo!("openbsd.txt"), "yellow"),
 
             // Independent
             s if s.contains("android") => (include_logo!("android.txt"), "green"),
