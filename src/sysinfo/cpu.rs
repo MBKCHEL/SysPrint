@@ -1,7 +1,9 @@
 use crate::logos::parse_color;
 use crate::sysinfo::combine::DisplayOptions;
 use std::fmt::Write;
-use sysinfo::{Components, System};
+#[cfg(not(target_os = "linux"))]
+use sysinfo::Components;
+use sysinfo::System;
 
 pub fn cpu_info(opts: &DisplayOptions, buf: &mut String, sys: &System, c: &str) {
     if !opts.cpu.enabled {
@@ -81,9 +83,81 @@ fn cpu_usage(buf: &mut String, sys: &System, c: &str, opts: &DisplayOptions) {
     }
 }
 
-fn cpu_temperature(buf: &mut String, c: &str, opts: &DisplayOptions) {
-    let components = Components::new_with_refreshed_list().unwrap();
-    let cpu_temp = components.iter().find_map(|comp| {
+#[cfg(target_os = "linux")]
+fn read_hwmon_temp(dir: &std::path::Path) -> Option<f32> {
+    let mut inputs: Vec<_> = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with("temp") && name.ends_with("_input"))
+        })
+        .collect();
+    inputs.sort();
+
+    for input in inputs {
+        let Ok(raw) = std::fs::read_to_string(input) else {
+            continue;
+        };
+        if let Ok(millidegrees) = raw.trim().parse::<f64>() {
+            return Some((millidegrees / 1000.0) as f32);
+        }
+    }
+
+    None
+}
+
+#[cfg(target_os = "linux")]
+fn linux_cpu_temperature() -> Option<f32> {
+    const PREFERRED: &[&str] = &[
+        "k10temp",
+        "zenpower",
+        "k8temp",
+        "coretemp",
+        "cpu_thermal",
+        "soc_thermal",
+    ];
+
+    let entries = std::fs::read_dir("/sys/class/hwmon").ok()?;
+    let mut candidates: Vec<(usize, std::path::PathBuf)> = Vec::new();
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(raw_name) = std::fs::read_to_string(path.join("name")) else {
+            continue;
+        };
+        let name = raw_name.trim().to_lowercase();
+        let priority = if let Some(pos) = PREFERRED.iter().position(|known| name == *known) {
+            pos
+        } else if name.contains("cpu")
+            || name.contains("package")
+            || name.contains("k10")
+            || name.contains("k8")
+            || name.contains("zen")
+        {
+            PREFERRED.len()
+        } else {
+            continue;
+        };
+        candidates.push((priority, path));
+    }
+
+    candidates.sort_by_key(|(priority, _)| *priority);
+    for (_, path) in candidates {
+        if let Some(temp) = read_hwmon_temp(&path) {
+            return Some(temp);
+        }
+    }
+
+    None
+}
+
+#[cfg(not(target_os = "linux"))]
+fn cpu_temperature_value() -> Option<f32> {
+    let components = Components::new_with_refreshed_list().ok()?;
+    components.iter().find_map(|comp| {
         let label = comp.label().to_lowercase();
         if label.contains("cpu")
             || label.contains("core")
@@ -95,9 +169,16 @@ fn cpu_temperature(buf: &mut String, c: &str, opts: &DisplayOptions) {
         } else {
             None
         }
-    });
+    })
+}
 
-    if let Some(temp) = cpu_temp {
+#[cfg(target_os = "linux")]
+fn cpu_temperature_value() -> Option<f32> {
+    linux_cpu_temperature()
+}
+
+fn cpu_temperature(buf: &mut String, c: &str, opts: &DisplayOptions) {
+    if let Some(temp) = cpu_temperature_value() {
         let _ = writeln!(buf, "{}{} {:.1}°C", parse_color(opts.cpu.naming_cpu_opts.get("cpu_temp").map_or("CPU Temp", String::as_str), c), opts.cpu.custom_separator_cpu
             .get("cpu_temp").map_or(":", String::as_str),temp);
     }
