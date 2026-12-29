@@ -142,6 +142,7 @@ other = {
     terminal = true,
     shell = true,
     battery = false,
+    battery_status = false,
     local_time = true,
     order_other = { "de", "fetch-info", "wm", "terminal", "shell", "battery", "locale-time" },
     naming_other_opts = {

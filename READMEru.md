@@ -106,6 +106,7 @@ other = {
     terminal = true,
     shell = true,
     battery = true,
+    battery_status = false,
     locale_time = false,
     order_other = { "de", "fetch-info", "wm", "terminal", "shell", "battery", "locale-time" },
 }

@@ -266,6 +266,7 @@ section_config! {
         terminal: bool = true;
         shell: bool = true;
         battery: bool = true;
+        battery_status: bool = false;
         local_time: bool = true;
         order_other: list = ["de", "fetch-info", "wm", "terminal", "shell", "battery", "local-time"];
         naming_other_opts: map = {

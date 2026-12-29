@@ -191,7 +191,11 @@ fn battery_info(buf: &mut String, c: &str, opts: &DisplayOptions) {
                 if name.starts_with("BAT") {
                     let path = entry.path();
                     let cap = fs::read_to_string(path.join("capacity")).unwrap_or_default();
-                    let stat = fs::read_to_string(path.join("status")).unwrap_or_default();
+                    let stat = if opts.other.battery_status {
+                        fs::read_to_string(path.join("status")).unwrap_or_default()
+                    } else {
+                        String::new()
+                    };
 
                     if !cap.trim().is_empty() {
                         let status_str = if stat.trim().is_empty() {
