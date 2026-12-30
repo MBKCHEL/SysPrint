@@ -9,7 +9,7 @@ repository = "https://github.com/MBKCHEL/SysPrint"
 readme = "README.md"
 keywords = ["system-info", "fetch", "cli", "linux", "ascii"]
 categories = ["command-line-utilities", "os"]
-н
+
 [dependencies]
 sysinfo = "0.40.5"
 argh = { version = "0.1.19", default-features = false, features = ["help"] }
