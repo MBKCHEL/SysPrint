@@ -107,7 +107,7 @@ fn main() {
     let mut disks_cfg = cfg.disks;
     disks_cfg.enabled = decide(args.hide_disks, disks_cfg.enabled, config_stronger);
 
-    let opts = DisplayOptions {
+    let mut opts = DisplayOptions {
         order: order_cfg,
         system: system_cfg,
         cpu: cpu_cfg,
@@ -119,6 +119,7 @@ fn main() {
         logo_color: logo_color_cfg,
         custom_logo_path: custom_logo_path_cfg,
         fast_mode: decide_bool(args.fast_mode, cfg.fast_mode, config_stronger),
+        hide_logo: decide_bool(args.hide_logo, cfg.hide_logo, config_stronger),
         show_sysprint_start_time: decide_bool(
             args.show_sysprint_start_time,
             cfg.show_sysprint_start_time,
@@ -126,10 +127,10 @@ fn main() {
         ),
     };
 
-    let info = SystemInfo::collect(opts);
+    let info = SystemInfo::collect(&mut opts);
 
     let mut out = io::stdout().lock();
-    print::render(&mut out, &info);
+    print::render(&mut out, &info, &opts);
 
     if args.alloc_report {
         let end_snapshot = Snapshot::new();

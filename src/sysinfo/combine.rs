@@ -24,6 +24,7 @@ pub struct DisplayOptions {
     pub logo_color: String,
     pub custom_logo_path: String,
     pub fast_mode: bool,
+    pub hide_logo: bool,
     pub show_sysprint_start_time: bool,
 }
 
@@ -41,6 +42,7 @@ impl Default for DisplayOptions {
             logo_color: String::from("default"),
             custom_logo_path: String::from("default"),
             fast_mode: false,
+            hide_logo: false,
             show_sysprint_start_time: true,
         }
     }
@@ -53,7 +55,7 @@ pub struct SystemInfo {
 }
 
 impl SystemInfo {
-    pub fn collect(mut opts: DisplayOptions) -> Self {
+    pub fn collect(opts: &mut DisplayOptions) -> Self {
         let start_time = std::time::Instant::now();
         let mut buffer = String::with_capacity(2048);
 
@@ -122,7 +124,7 @@ impl SystemInfo {
         .unwrap();
 
         let (logo_lines, logo_padding, c) =
-            logos::get_logo(&opts.logo, &opts.logo_color, &opts.custom_logo_path);
+            logos::get_logo(&opts.logo, &opts.logo_color, &opts.custom_logo_path, &opts);
 
         let mut parts: Vec<String> = vec![String::new(); opts.order.order.len()];
 

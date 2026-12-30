@@ -3,6 +3,7 @@ use std::env;
 use std::fmt::Write as FmtWrite;
 use std::path::Path;
 use sysinfo::System;
+use crate::sysinfo::combine::DisplayOptions;
 
 macro_rules! include_logo {
     ($file:expr) => {
@@ -138,7 +139,11 @@ pub fn get_logo<'a>(
     logo: &str,
     custom_color: &'a str,
     custom_logo_path: &str,
+    opts: &DisplayOptions
 ) -> (Vec<LogoLine>, usize, &'a str) {
+    if opts.hide_logo == true {
+        return (vec![], 0, "");
+    }
     let os_name = if logo != "default" {
         logo.to_lowercase()
     } else {

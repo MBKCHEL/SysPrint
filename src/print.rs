@@ -1,8 +1,8 @@
-use crate::sysinfo::combine::SystemInfo;
+use crate::sysinfo::combine::{DisplayOptions, SystemInfo};
 use std::fmt::Write as FmtWrite;
 use std::io;
 
-pub fn render(f: &mut dyn io::Write, info: &SystemInfo) {
+pub fn render(f: &mut dyn io::Write, info: &SystemInfo, opts: &DisplayOptions) {
     let logo_vec = &info.logo_lines;
     let logo_padding = info.logo_padding;
 

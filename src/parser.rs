@@ -47,6 +47,10 @@ pub struct Arguments {
     #[argh(switch)]
     pub fast_mode: bool,
 
+    /// hide ASCII logo
+    #[argh(switch)]
+    pub hide_logo: bool,
+
     /// show speed 'SysPrint'
     #[argh(switch)]
     pub show_sysprint_start_time: bool,
