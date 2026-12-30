@@ -42,3 +42,9 @@ hyperfine --warmup 5 './target/release/sysprint --fast-mode'
 If you make a meaningful contribution to **SysPrint** - such as a new feature, OS or window manager support, a major refactor, a bugfix, or an ASCII logo - you earn a spot in the **Special Thanks** section of `CREDITS.md`.
 
 **Self-inclusion rule:** We don't add contributors automatically. **You must add yourself** to the `Special Thanks` list in `CREDITS.md` as part of your Pull Request. Keep the existing formatting and write a brief, accurate summary of what you added or fixed.
+
+## 5. AI-generated code
+
+- If you write code with AI, mention it in the PR.
+- AI-generated code gets a stricter review.
+- If AI was only used for minor help, no need to mention it.

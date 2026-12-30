@@ -1,6 +1,6 @@
 [package]
 name = "sysprint"
-version = "4.9.2"
+version = "4.9.3"
 edition = "2024"
 license = "GPL-3.0-only"
 description = "A fast and lightweight ASCII system information fetch tool."
@@ -9,7 +9,7 @@ repository = "https://github.com/MBKCHEL/SysPrint"
 readme = "README.md"
 keywords = ["system-info", "fetch", "cli", "linux", "ascii"]
 categories = ["command-line-utilities", "os"]
-
+н
 [dependencies]
 sysinfo = "0.40.5"
 argh = { version = "0.1.19", default-features = false, features = ["help"] }
