@@ -24,45 +24,93 @@ pub enum Val {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Table(Vec<(String, Val)>);
 
-fn norm(key: &str) -> String {
-    key.replace('-', "_")
+fn key_matches(stored: &str, key: &str) -> bool {
+    stored.len() == key.len()
+        && stored.bytes().zip(key.bytes()).all(|(s, k)| {
+            s == if k == b'-' { b'_' } else { k }
+        })
+}
+
+fn normalize_key(key: &str) -> String {
+    if key.as_bytes().contains(&b'-') {
+        key.replace('-', "_")
+    } else {
+        key.to_owned()
+    }
+}
+
+fn normalize_owned(mut key: String) -> String {
+    if key.as_bytes().contains(&b'-') {
+        key = key.replace('-', "_");
+    }
+    key
 }
 
 impl Table {
-    fn insert(&mut self, key: &str, value: Val) {
-        let key = norm(key);
+    fn insert_owned(&mut self, key: String, value: Val) {
+        let key = normalize_owned(key);
         match self.0.iter_mut().find(|(k, _)| *k == key) {
             Some(slot) => slot.1 = value,
             None => self.0.push((key, value)),
         }
     }
 
+    fn table_or_insert(&mut self, key: &str) -> &mut Table {
+        if let Some(pos) = self.0.iter().position(|(k, _)| key_matches(k, key)) {
+            if !matches!(self.0[pos].1, Val::Tab(_)) {
+                self.0[pos].1 = Val::Tab(Table::default());
+            }
+            return match &mut self.0[pos].1 {
+                Val::Tab(t) => t,
+                _ => unreachable!(),
+            };
+        }
+        let key = normalize_key(key);
+        self.0.push((key, Val::Tab(Table::default())));
+        match &mut self.0.last_mut().expect("just pushed").1 {
+            Val::Tab(t) => t,
+            _ => unreachable!(),
+        }
+    }
+
+    fn table_or_insert_owned(&mut self, key: String) -> &mut Table {
+        if let Some(pos) = self.0.iter().position(|(k, _)| key_matches(k, &key)) {
+            if !matches!(self.0[pos].1, Val::Tab(_)) {
+                self.0[pos].1 = Val::Tab(Table::default());
+            }
+            return match &mut self.0[pos].1 {
+                Val::Tab(t) => t,
+                _ => unreachable!(),
+            };
+        }
+        let key = normalize_owned(key);
+        self.0.push((key, Val::Tab(Table::default())));
+        match &mut self.0.last_mut().expect("just pushed").1 {
+            Val::Tab(t) => t,
+            _ => unreachable!(),
+        }
+    }
+
     pub fn get(&self, key: &str) -> Option<&Val> {
-        let key = norm(key);
-        self.0.iter().find(|(k, _)| *k == key).map(|(_, v)| v)
+        self.0.iter().find(|(k, _)| key_matches(k, key)).map(|(_, v)| v)
     }
 
     fn get_mut(&mut self, key: &str) -> Option<&mut Val> {
-        let key = norm(key);
-        self.0.iter_mut().find(|(k, _)| *k == key).map(|(_, v)| v)
+        self.0.iter_mut().find(|(k, _)| key_matches(k, key)).map(|(_, v)| v)
     }
 
     pub fn get_map(&mut self, key: &str, mut default: HashMap<String, String>) -> HashMap<String, String> {
-        match self.get_table(key) {
-            Some(_t) => {
-                if let Some(t) = self.get_table_mut(key) {
-                    for (k, v) in std::mem::take(&mut t.0).into_iter() {
-                        if let Val::Str(s) = v {
-                            default.insert(k, s);
-                        }
-                    }
+        if let Some(Val::Tab(t)) = self.get_mut(key) {
+            for (k, v) in t.0.drain(..) {
+                if let Val::Str(s) = v {
+                    default.insert(k, s);
                 }
             }
-            _ => {},
         }
         default
     }
 
+    #[allow(dead_code)]
     pub fn get_table(&self, key: &str) -> Option<&Table> {
         match self.get(key) {
             Some(Val::Tab(t)) => Some(t),
@@ -77,6 +125,7 @@ impl Table {
         }
     }
 
+    #[allow(dead_code)]
     pub fn get_str(&self, key: &str, default: &str) -> String {
         match self.get(key) {
             Some(Val::Str(s)) => s.clone(),
@@ -91,6 +140,7 @@ impl Table {
         }
     }
 
+    #[allow(dead_code)]
     pub fn get_strs(&self, key: &str, default: Vec<String>) -> Vec<String> {
         match self.get(key) {
             Some(Val::List(items)) => items
@@ -101,6 +151,28 @@ impl Table {
                 })
                 .collect(),
             _ => default,
+        }
+    }
+
+    pub fn take_str(&mut self, key: &str) -> Option<String> {
+        match self.get_mut(key) {
+            Some(Val::Str(s)) => Some(std::mem::take(s)),
+            _ => None,
+        }
+    }
+
+    pub fn take_strs(&mut self, key: &str) -> Option<Vec<String>> {
+        match self.get_mut(key) {
+            Some(Val::List(items)) => {
+                let mut out = Vec::with_capacity(items.len());
+                for v in items.drain(..) {
+                    if let Val::Str(s) = v {
+                        out.push(s);
+                    }
+                }
+                Some(out)
+            }
+            _ => None,
         }
     }
 }
@@ -202,7 +274,19 @@ impl<'a> Parser<'a> {
             Some(q) => q,
             None => return self.err("unterminated string"),
         };
-        let mut out = String::new();
+
+        let rest = &self.s[self.i..];
+        if let Some(pos) = rest.find(|c| c == quote || c == '\\') {
+            if rest.as_bytes()[pos] == quote as u8 {
+                let content = &rest[..pos];
+                self.line += content.bytes().filter(|&b| b == b'\n').count();
+                let out = content.to_owned();
+                self.i += pos + quote.len_utf8();
+                return Ok(out);
+            }
+        }
+
+        let mut out = String::with_capacity(32);
         loop {
             match self.bump() {
                 None => return self.err("unterminated string"),
@@ -288,15 +372,13 @@ impl<'a> Parser<'a> {
                         || c == '"'
                         || c == '\'' =>
                 {
-                    let path = self.key_path()?;
+                    let mut path = self.key_path()?;
                     if self.peek() != Some('=') {
                         return self.err("expected `=`");
                     }
                     self.bump();
                     let value = self.value()?;
-                    let mut full = section.clone();
-                    full.extend(path);
-                    insert_path(&mut root, &full, value);
+                    insert_section_path(&mut root, &section, &mut path, value);
                 }
                 _ => return self.err("expected a key or `[section]`"),
             }
@@ -305,7 +387,8 @@ impl<'a> Parser<'a> {
 
     /// `a`, `a.b`, `"a".b` — a dotted key chain.
     fn key_path(&mut self) -> Result<Vec<String>, String> {
-        let mut path = vec![self.key()?];
+        let mut path = Vec::with_capacity(4);
+        path.push(self.key()?);
         loop {
             self.skip_ws();
             if self.peek() == Some('.') {
@@ -326,8 +409,16 @@ impl<'a> Parser<'a> {
             Some('[') => self.list(),
             Some(c) if c.is_ascii_digit() || c == '-' => self.number(),
             Some(c) if c.is_ascii_alphabetic() || c == '_' => {
-                let w = self.word();
-                match w.as_str() {
+                let start = self.i;
+                while let Some(c) = self.peek() {
+                    if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                        self.bump();
+                    } else {
+                        break;
+                    }
+                }
+                let w = &self.s[start..self.i];
+                match w {
                     "true" => Ok(Val::Bool(true)),
                     "false" => Ok(Val::Bool(false)),
                     _ => self.err(&format!("unexpected word `{w}`")),
@@ -335,6 +426,40 @@ impl<'a> Parser<'a> {
             }
             _ => self.err("expected a value"),
         }
+    }
+
+    fn key_lookahead(&mut self) -> bool {
+        match self.peek() {
+            Some(quote @ ('"' | '\'')) => {
+                self.bump();
+                let mut closed = false;
+                while let Some(c) = self.bump() {
+                    if c == '\\' {
+                        if self.bump().is_none() {
+                            break;
+                        }
+                    } else if c == quote {
+                        closed = true;
+                        break;
+                    }
+                }
+                if !closed {
+                    return false;
+                }
+            }
+            Some(c) if c.is_ascii_alphanumeric() || c == '_' || c == '-' => {
+                while let Some(c) = self.peek() {
+                    if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                        self.bump();
+                    } else {
+                        break;
+                    }
+                }
+            }
+            _ => return false,
+        }
+        self.skip_ws();
+        matches!(self.peek(), Some('=') | Some('.'))
     }
 
     /// `{ key = value, ... }` or `{ "a", "b" }`.
@@ -355,10 +480,7 @@ impl<'a> Parser<'a> {
             }
             // Lookahead: `key =` / `key .` means a table entry, else a list item.
             let save = (self.i, self.line);
-            let keyish = matches!(self.key(), Ok(_)) && {
-                self.skip_ws();
-                matches!(self.peek(), Some('=') | Some('.'))
-            };
+            let keyish = self.key_lookahead();
             self.i = save.0;
             self.line = save.1;
             let table_entry = match is_table {
@@ -372,13 +494,13 @@ impl<'a> Parser<'a> {
                 return self.err("cannot mix table entries and list items");
             }
             if table_entry {
-                let path = self.key_path()?;
+                let mut path = self.key_path()?;
                 if self.peek() != Some('=') {
                     return self.err("expected `=`");
                 }
                 self.bump();
                 let value = self.value()?;
-                insert_path(&mut tab, &path, value);
+                insert_path(&mut tab, &mut path, value);
             } else {
                 list.push(self.value()?);
             }
@@ -426,18 +548,24 @@ impl<'a> Parser<'a> {
 }
 
 /// Walk/create nested tables along `path`, then store `value` at the leaf.
-fn insert_path(root: &mut Table, path: &[String], value: Val) {
-    let Some((key, rest)) = path.split_first() else {
+fn insert_path(root: &mut Table, path: &mut Vec<String>, value: Val) {
+    if path.is_empty() {
+        return;
+    }
+    let key = path.remove(0);
+    if path.is_empty() {
+        root.insert_owned(key, value);
+        return;
+    }
+    let sub = root.table_or_insert_owned(key);
+    insert_path(sub, path, value);
+}
+
+fn insert_section_path(root: &mut Table, section: &[String], path: &mut Vec<String>, value: Val) {
+    let Some((key, rest)) = section.split_first() else {
+        insert_path(root, path, value);
         return;
     };
-    if rest.is_empty() {
-        root.insert(key, value);
-        return;
-    }
-    if !matches!(root.get(key), Some(Val::Tab(_))) {
-        root.insert(key, Val::Tab(Table::default()));
-    }
-    if let Some(Val::Tab(sub)) = root.get_mut(key) {
-        insert_path(sub, rest, value);
-    }
+    let sub = root.table_or_insert(key);
+    insert_section_path(sub, rest, path, value);
 }

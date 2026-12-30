@@ -1,5 +1,5 @@
 //! Configuration file handling (`config.lua`; the legacy `config.toml` is still read).
-use crate::luacfg::{self, Table};
+use crate::luacfg::{self, Table, Val};
 use std::env;
 use std::fs;
 use std::path::PathBuf;
@@ -33,18 +33,16 @@ pub struct OrderConfig {
     pub order: Vec<String>,
 }
 
+fn default_order() -> Vec<String> {
+    ["system", "cpu", "gpu", "memory", "other", "disks"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect()
+}
+
 impl Default for OrderConfig {
     fn default() -> Self {
-        Self {
-            order: vec![
-                "system".to_string(),
-                "cpu".to_string(),
-                "gpu".to_string(),
-                "memory".to_string(),
-                "other".to_string(),
-                "disks".to_string(),
-            ],
-        }
+        Self { order: default_order() }
     }
 }
 
@@ -63,17 +61,22 @@ macro_rules! default_value {
 }
 
 macro_rules! read_field {
-    ($t:expr, bool, $key:ident, $default:expr) => {
+    ($t:expr, bool, $key:ident, $default:tt) => {
         $t.get_bool(stringify!($key), $default)
     };
-    ($t:expr, str, $key:ident, $default:expr) => {
-        $t.get_str(stringify!($key), &$default)
+    ($t:expr, str, $key:ident, $default:tt) => {
+        $t.take_str(stringify!($key))
+            .unwrap_or_else(|| String::from($default))
     };
-    ($t:expr, list, $key:ident, $default:expr) => {
-        $t.get_strs(stringify!($key), $default)
+    ($t:expr, list, $key:ident, [$($item:expr),* $(,)?]) => {
+        $t.take_strs(stringify!($key))
+            .unwrap_or_else(|| vec![$($item.to_string()),*])
     };
-    ($t:expr, map, $key:ident, $default:expr) => {
-        $t.get_map(stringify!($key), $default)
+    ($t:expr, map, $key:ident, { $($k:ident = $v:expr),* $(,)? }) => {
+        $t.get_map(
+            stringify!($key),
+            HashMap::from([$((stringify!($k).to_string(), $v.to_string())),*]),
+        )
     };
 }
 
@@ -113,10 +116,9 @@ macro_rules! section_config {
 
         impl $name {
             fn from_table(t: Option<&mut Table>) -> Self {
-                let d = Self::default();
-                let Some(t) = t else { return d };
+                let Some(t) = t else { return Self::default() };
                 Self {
-                    $( $field: read_field!(t, $kind, $field, d.$field), )*
+                    $( $field: read_field!(t, $kind, $field, $default), )*
                 }
             }
 
@@ -316,15 +318,19 @@ impl Default for Config {
 
 impl Config {
     fn from_table(t: &mut Table) -> Self {
-        let d = Self::default();
         Self {
-            logo: t.get_str("logo", &d.logo),
-            logo_color: t.get_str("logo_color", &d.logo_color),
-            custom_logo_path: t.get_str("custom_logo_path", &d.custom_logo_path),
-            config_stronger: t.get_bool("config_stronger", d.config_stronger),
-            fast_mode: t.get_bool("fast_mode", d.fast_mode),
-            show_sysprint_start_time: t
-                .get_bool("show_sysprint_start_time", d.show_sysprint_start_time),
+            logo: t
+                .take_str("logo")
+                .unwrap_or_else(|| String::from("default")),
+            logo_color: t
+                .take_str("logo_color")
+                .unwrap_or_else(|| String::from("default")),
+            custom_logo_path: t
+                .take_str("custom_logo_path")
+                .unwrap_or_else(|| String::from("none")),
+            config_stronger: t.get_bool("config_stronger", false),
+            fast_mode: t.get_bool("fast_mode", false),
+            show_sysprint_start_time: t.get_bool("show_sysprint_start_time", true),
             order: OrderConfig::from_table(t),
             system: SystemConfig::from_table(t.get_table_mut("system")),
             cpu: CpuConfig::from_table(t.get_table_mut("cpu")),
@@ -335,7 +341,7 @@ impl Config {
         }
     }
     fn render(&self) -> String {
-        let mut out = String::with_capacity(2048);
+        let mut out = String::with_capacity(8192);
         out.push_str(CONFIG_HEADER);
 
         line_str(&mut out, 0, "logo", &self.logo);
@@ -363,10 +369,15 @@ impl Config {
 
 impl OrderConfig {
     fn from_table(t: &mut Table) -> Self {
-        let d = Self::default();
-        match t.get_table("order") {
-            Some(section) => Self { order: section.get_strs("order", d.order) },
-            None => Self { order: t.get_strs("order", d.order) },
+        if matches!(t.get("order"), Some(Val::Tab(_))) {
+            if let Some(section) = t.get_table_mut("order") {
+                return Self {
+                    order: section.take_strs("order").unwrap_or_else(default_order),
+                };
+            }
+        }
+        Self {
+            order: t.take_strs("order").unwrap_or_else(default_order),
         }
     }
 }
@@ -421,12 +432,20 @@ fn line_list(out: &mut String, level: usize, key: &str, items: &[String]) {
 
 fn line_map(out: &mut String, level: usize, key: &str, items: &HashMap<String, String>) {
     indent(out, level);
-    let mut entries: Vec<_> = items.iter().collect();
-    entries.sort_by_key(|(k, _)| *k);
     out.push_str(key);
     out.push_str(" = {\n");
-    for (k, value) in  entries{
+    let mut last: Option<&str> = None;
+    loop {
+        let next = items
+            .iter()
+            .filter(|(k, _)| match last {
+                Some(prev) => k.as_str() > prev,
+                None => true,
+            })
+            .min_by_key(|(k, _)| k.as_str());
+        let Some((k, value)) = next else { break };
         line_str(out, level + 1, k, value);
+        last = Some(k);
     }
     indent(out, level);
     out.push('}');
@@ -459,16 +478,23 @@ fn config_base_dir() -> Option<PathBuf> {
     }
 }
 
+fn config_file_path(file_name: &str) -> PathBuf {
+    match config_base_dir() {
+        Some(mut dir) => {
+            dir.push(CONFIG_DIR_NAME);
+            dir.push(file_name);
+            dir
+        }
+        None => PathBuf::from(file_name),
+    }
+}
+
 pub fn config_path() -> PathBuf {
-    config_base_dir()
-        .map(|dir| dir.join(CONFIG_DIR_NAME).join(FILE_NAME))
-        .unwrap_or_else(|| PathBuf::from(FILE_NAME))
+    config_file_path(FILE_NAME)
 }
 
 fn legacy_config_path() -> PathBuf {
-    config_base_dir()
-        .map(|dir| dir.join(CONFIG_DIR_NAME).join(LEGACY_FILE_NAME))
-        .unwrap_or_else(|| PathBuf::from(LEGACY_FILE_NAME))
+    config_file_path(LEGACY_FILE_NAME)
 }
 
 pub fn load() -> Result<Option<Config>, String> {

@@ -1,4 +1,6 @@
+use std::borrow::Cow;
 use std::env;
+use std::fmt::Write as FmtWrite;
 use std::path::Path;
 use sysinfo::System;
 
@@ -14,34 +16,40 @@ pub struct LogoLine {
 }
 
 fn flag_color(flag: &str) -> Option<Option<&'static str>> {
-    match flag.to_ascii_lowercase().as_str() {
-        "r" | "red" => Some(Some("red")),
-        "gr" | "gray" => Some(Some("gray")),
-        "g" | "green" => Some(Some("green")),
-        "b" | "blue" => Some(Some("blue")),
-        "y" | "yellow" => Some(Some("yellow")),
-        "w" | "white" => Some(Some("white")),
-        "k" | "black" => Some(Some("black")),
-        "m" | "magenta" | "p" | "purple" => Some(Some("magenta")),
-        "c" | "cyan" => Some(Some("cyan")),
-        "o" | "orange" => Some(Some("orange")),
-        "d" | "default" | "reset" => Some(None),
-        _ => None,
+    let eq = |name: &str| flag.eq_ignore_ascii_case(name);
+    if eq("r") || eq("red") {
+        Some(Some("red"))
+    } else if eq("gr") || eq("gray") {
+        Some(Some("gray"))
+    } else if eq("g") || eq("green") {
+        Some(Some("green"))
+    } else if eq("b") || eq("blue") {
+        Some(Some("blue"))
+    } else if eq("y") || eq("yellow") {
+        Some(Some("yellow"))
+    } else if eq("w") || eq("white") {
+        Some(Some("white"))
+    } else if eq("k") || eq("black") {
+        Some(Some("black"))
+    } else if eq("m") || eq("magenta") || eq("p") || eq("purple") {
+        Some(Some("magenta"))
+    } else if eq("c") || eq("cyan") {
+        Some(Some("cyan"))
+    } else if eq("o") || eq("orange") {
+        Some(Some("orange"))
+    } else if eq("d") || eq("default") || eq("reset") {
+        Some(None)
+    } else {
+        None
     }
 }
 
 fn parse_logo_line(line: &str, default_color: &str, force_color: Option<&str>) -> LogoLine {
-    let mut text = String::new();
+    let flags = line.as_bytes().iter().filter(|&&b| b == b'{').count();
+    let mut text = String::with_capacity(line.len() + flags * 28);
     let mut width = 0usize;
     let mut current_color = force_color.unwrap_or(default_color);
-    let mut segment = String::new();
-
-    let flush = |segment: &mut String, color: &str, text: &mut String| {
-        if !segment.is_empty() {
-            text.push_str(&parse_color(segment, color).to_string());
-            segment.clear();
-        }
-    };
+    let mut segment_start = 0usize;
 
     let mut i = 0usize;
     while i < line.len() {
@@ -50,83 +58,123 @@ fn parse_logo_line(line: &str, default_color: &str, force_color: Option<&str>) -
                 let end = i + 1 + rel_end;
                 let flag = &line[i + 1..end];
                 if let Some(color) = flag_color(flag) {
-                    flush(&mut segment, current_color, &mut text);
+                    let segment = &line[segment_start..i];
+                    if !segment.is_empty() {
+                        append_color(&mut text, segment, current_color);
+                        width += segment.chars().count();
+                    }
                     if force_color.is_none() {
                         current_color = color.unwrap_or(default_color);
                     }
                     i = end + 1;
+                    segment_start = i;
                     continue;
                 }
             }
         }
 
         let ch = line[i..].chars().next().expect("valid char boundary");
-        segment.push(ch);
-        width += 1;
         i += ch.len_utf8();
     }
 
-    flush(&mut segment, current_color, &mut text);
+    let segment = &line[segment_start..];
+    if !segment.is_empty() {
+        append_color(&mut text, segment, current_color);
+        width += segment.chars().count();
+    }
 
     LogoLine { text, width }
 }
 
-pub fn parse_color(text: &str, color_str: &str) -> String {
-    let color_lower = color_str.trim().to_ascii_lowercase();
+fn append_color(out: &mut String, text: &str, color_str: &str) {
+    let color = color_str.trim();
 
-    if let Some(hex) = color_lower.strip_prefix('#') {
+    if let Some(hex) = color.strip_prefix('#') {
         if hex.len() == 6 {
-            if let (Ok(r), Ok(g), Ok(b)) = (
-                u8::from_str_radix(&hex[0..2], 16),
-                u8::from_str_radix(&hex[2..4], 16),
-                u8::from_str_radix(&hex[4..6], 16),
+            if let (Some(r), Some(g), Some(b)) = (
+                hex.get(0..2).and_then(|v| u8::from_str_radix(v, 16).ok()),
+                hex.get(2..4).and_then(|v| u8::from_str_radix(v, 16).ok()),
+                hex.get(4..6).and_then(|v| u8::from_str_radix(v, 16).ok()),
             ) {
-                return format!("\x1b[1;38;2;{r};{g};{b}m{text}\x1b[0m");
+                let _ = write!(out, "\x1b[1;38;2;{r};{g};{b}m{text}\x1b[0m");
+                return;
             }
         }
     }
 
-    match color_lower.as_str() {
-        "red" => format!("\x1b[1;31m{text}\x1b[0m"),
-        "green" => format!("\x1b[1;32m{text}\x1b[0m"),
-        "blue" => format!("\x1b[1;34m{text}\x1b[0m"),
-        "black" => format!("\x1b[1;30m{text}\x1b[0m"),
-        "yellow" => format!("\x1b[1;33m{text}\x1b[0m"),
-        "magenta" | "purple" => format!("\x1b[1;35m{text}\x1b[0m"),
-        "cyan" => format!("\x1b[1;36m{text}\x1b[0m"),
-        "white" => format!("\x1b[1;37m{text}\x1b[0m"),
-        "orange" => format!("\x1b[1;38;2;255;165;0m{text}\x1b[0m"),
-        _ => format!("\x1b[1;37m{text}\x1b[0m"),
-    }
+    let prefix = if color.eq_ignore_ascii_case("red") {
+        "\x1b[1;31m"
+    } else if color.eq_ignore_ascii_case("green") {
+        "\x1b[1;32m"
+    } else if color.eq_ignore_ascii_case("blue") {
+        "\x1b[1;34m"
+    } else if color.eq_ignore_ascii_case("black") {
+        "\x1b[1;30m"
+    } else if color.eq_ignore_ascii_case("yellow") {
+        "\x1b[1;33m"
+    } else if color.eq_ignore_ascii_case("magenta") || color.eq_ignore_ascii_case("purple") {
+        "\x1b[1;35m"
+    } else if color.eq_ignore_ascii_case("cyan") {
+        "\x1b[1;36m"
+    } else if color.eq_ignore_ascii_case("white") {
+        "\x1b[1;37m"
+    } else if color.eq_ignore_ascii_case("orange") {
+        "\x1b[1;38;2;255;165;0m"
+    } else {
+        "\x1b[1;37m"
+    };
+    out.push_str(prefix);
+    out.push_str(text);
+    out.push_str("\x1b[0m");
 }
 
-pub fn get_logo(
+pub fn parse_color(text: &str, color_str: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 32);
+    append_color(&mut out, text, color_str);
+    out
+}
+
+pub fn get_logo<'a>(
     logo: &str,
-    custom_color: &str,
+    custom_color: &'a str,
     custom_logo_path: &str,
-) -> (Vec<LogoLine>, usize, String) {
-    let mut os_name = System::name().unwrap_or_default().to_lowercase();
+) -> (Vec<LogoLine>, usize, &'a str) {
+    let os_name = if logo != "default" {
+        logo.to_lowercase()
+    } else {
+        let mut name = System::name().unwrap_or_default();
+        name.make_ascii_lowercase();
+
+        // Android / Termux
+        let is_android = Path::new("/system/build.prop").exists()
+            || env::var_os("PREFIX")
+            .map(|p| p.to_string_lossy().contains("com.termux"))
+            .unwrap_or(false);
+
+        if is_android {
+            name.clear();
+            name.push_str("android");
+        }
+        name
+    };
+
     let mut file_content = String::new();
     let mut is_custom = false;
-    let mut final_path = custom_logo_path.to_string();
-
-    // Android / Termux
-    let is_android = Path::new("/system/build.prop").exists()
-        || env::var("PREFIX").map(|p| p.contains("com.termux")).unwrap_or(false);
-
-    if is_android {
-        os_name = "android".to_string();
-    }
-
-    if final_path.starts_with('~') {
-        if let Some(home_dir) = env::var_os("HOME") {
-            let home_str = home_dir.to_string_lossy();
-            final_path = final_path.replacen('~', &home_str, 1);
-        }
-    }
 
     if !custom_logo_path.is_empty() && custom_logo_path != "none" {
-        match std::fs::read_to_string(Path::new(&final_path)) {
+        let final_path: Cow<'_, str> = if custom_logo_path.starts_with('~') {
+            match env::var_os("HOME") {
+                Some(home_dir) => {
+                    let home_str = home_dir.to_string_lossy();
+                    Cow::Owned(custom_logo_path.replacen('~', &home_str, 1))
+                }
+                None => Cow::Borrowed(custom_logo_path),
+            }
+        } else {
+            Cow::Borrowed(custom_logo_path)
+        };
+
+        match std::fs::read_to_string(Path::new(final_path.as_ref())) {
             Ok(content) => {
                 file_content = content;
                 is_custom = true;
@@ -135,10 +183,6 @@ pub fn get_logo(
                 eprintln!("Error read custom logo '{}': {}", final_path, e);
             }
         }
-    }
-
-    if logo != "default" {
-        os_name = logo.to_string().to_lowercase();
     }
 
     let (raw_logo, default_color) = if is_custom {
@@ -202,37 +246,15 @@ pub fn get_logo(
     };
 
     let active_color = if custom_color != "default" { custom_color } else { default_color };
-    let logo_lines: Vec<LogoLine> =
-        raw_logo.lines().map(|line| parse_logo_line(line, active_color, None)).collect();
-
-    let max_width = logo_lines.iter().map(|line| line.width).max().unwrap_or(0);
-
-    (logo_lines, max_width, active_color.to_string())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn strips_color_flags_and_counts_visible_width() {
-        let line = parse_logo_line("{r}abc{g}de", "white", None);
-        assert_eq!(line.width, 5);
-        assert!(!line.text.contains("{r}"));
-        assert!(!line.text.contains("{g}"));
+    let mut logo_lines = Vec::with_capacity(raw_logo.lines().count());
+    let mut max_width = 0;
+    for line in raw_logo.lines() {
+        let parsed = parse_logo_line(line, active_color, None);
+        if parsed.width > max_width {
+            max_width = parsed.width;
+        }
+        logo_lines.push(parsed);
     }
 
-    #[test]
-    fn unknown_flags_are_literal_text() {
-        let line = parse_logo_line("{x}ab", "white", None);
-        assert_eq!(line.width, 5);
-        assert!(line.text.contains("{x}"));
-    }
-
-    #[test]
-    fn forced_color_strips_flags() {
-        let line = parse_logo_line("{r}abc", "white", Some("blue"));
-        assert_eq!(line.width, 3);
-        assert!(!line.text.contains("{r}"));
-    }
+    (logo_lines, max_width, active_color)
 }

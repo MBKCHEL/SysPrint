@@ -48,9 +48,8 @@ impl Default for DisplayOptions {
 
 pub struct SystemInfo {
     pub buffer: String,
-    pub logo: String,
-    pub logo_color: String,
-    pub custom_logo_path: String,
+    pub logo_lines: Vec<logos::LogoLine>,
+    pub logo_padding: usize,
 }
 
 impl SystemInfo {
@@ -122,7 +121,8 @@ impl SystemInfo {
         )
         .unwrap();
 
-        let (_, _, c) = logos::get_logo(&opts.logo, &opts.logo_color, &opts.custom_logo_path);
+        let (logo_lines, logo_padding, c) =
+            logos::get_logo(&opts.logo, &opts.logo_color, &opts.custom_logo_path);
 
         let mut parts: Vec<String> = vec![String::new(); opts.order.order.len()];
 
@@ -130,36 +130,42 @@ impl SystemInfo {
             for (item, out) in opts.order.order.iter().zip(parts.iter_mut()) {
                 let opts = &opts;
                 let sys = &_sys;
-                let c = &c;
+                let c = c;
 
                 s.spawn(move || match item.as_str() {
                     "system" => {
                         if opts.system.enabled {
+                            out.reserve(256);
                             system_info(opts, out, c);
                         }
                     }
                     "cpu" => {
                         if opts.cpu.enabled {
+                            out.reserve(256);
                             cpu_info(opts, out, sys, c);
                         }
                     }
                     "gpu" => {
                         if opts.gpu.enabled {
+                            out.reserve(256);
                             get_gpu_info(opts, out, opts.fast_mode, c);
                         }
                     }
                     "memory" => {
                         if opts.memory.enabled {
+                            out.reserve(256);
                             memory_info(opts, out, sys, c);
                         }
                     }
                     "other" => {
                         if opts.other.enabled {
+                            out.reserve(256);
                             other_info(opts, out, c, start_time);
                         }
                     }
                     "disks" => {
                         if opts.disks.enabled {
+                            out.reserve(256);
                             disk_info(opts, out, c);
                         }
                     }
@@ -174,9 +180,8 @@ impl SystemInfo {
 
         Self {
             buffer,
-            logo: opts.logo,
-            logo_color: opts.logo_color,
-            custom_logo_path: opts.custom_logo_path,
+            logo_lines,
+            logo_padding,
         }
     }
 }
