@@ -46,6 +46,7 @@ custom_logo_path = "~/FemboyLogo.txt"
 config_stronger = false
 fast_mode = false
 show_sysprint_start_time = true
+logo_gap = 3
 
 order = { "system", "cpu", "gpu", "memory", "other", "disks" }
 

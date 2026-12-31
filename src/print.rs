@@ -8,9 +8,10 @@ pub fn render(f: &mut dyn io::Write, info: &SystemInfo, opts: &DisplayOptions) {
 
     let mut info_iter = info.buffer.lines();
 
-    let logo_padding_str = " ".repeat(logo_padding + 3);
+    let logo_gap = opts.logo_gap;
+    let logo_padding_str = " ".repeat(logo_padding + logo_gap);
 
-    let mut line_buffer = String::with_capacity(logo_padding * 4 + 128);
+    let mut line_buffer = String::with_capacity(logo_padding * 4 + logo_gap + 128);
 
     let mut i = 0;
     loop {
@@ -22,7 +23,7 @@ pub fn render(f: &mut dyn io::Write, info: &SystemInfo, opts: &DisplayOptions) {
         line_buffer.clear();
         if let Some(logo_line) = maybe_logo {
             let pad = logo_padding.saturating_sub(logo_line.width);
-            let _ = write!(line_buffer, "{}{}", logo_line.text, &logo_padding_str[..pad + 3]);
+            let _ = write!(line_buffer, "{}{}", logo_line.text, &logo_padding_str[..pad + logo_gap]);
         } else {
             let _ = write!(line_buffer, "{logo_padding_str}");
         }

@@ -120,6 +120,7 @@ fn main() {
         custom_logo_path: custom_logo_path_cfg,
         fast_mode: decide_bool(args.fast_mode, cfg.fast_mode, config_stronger),
         hide_logo: decide_bool(args.hide_logo, cfg.hide_logo, config_stronger),
+        logo_gap: cfg.logo_gap,
         show_sysprint_start_time: decide_bool(
             args.show_sysprint_start_time,
             cfg.show_sysprint_start_time,

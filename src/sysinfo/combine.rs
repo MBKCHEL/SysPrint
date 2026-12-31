@@ -25,6 +25,7 @@ pub struct DisplayOptions {
     pub custom_logo_path: String,
     pub fast_mode: bool,
     pub hide_logo: bool,
+    pub logo_gap: usize,
     pub show_sysprint_start_time: bool,
 }
 
@@ -43,6 +44,7 @@ impl Default for DisplayOptions {
             custom_logo_path: String::from("default"),
             fast_mode: false,
             hide_logo: false,
+            logo_gap: 3,
             show_sysprint_start_time: true,
         }
     }

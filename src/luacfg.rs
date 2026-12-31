@@ -161,6 +161,14 @@ impl Table {
         }
     }
 
+    pub fn take_usize(&mut self, key: &str) -> Option<usize> {
+        match self.get_mut(key) {
+            Some(Val::Num(n)) if n.is_finite() && *n >= 0.0 => Some(*n as usize),
+            Some(Val::Str(s)) => s.trim().parse().ok(),
+            _ => None,
+        }
+    }
+
     pub fn take_strs(&mut self, key: &str) -> Option<Vec<String>> {
         match self.get_mut(key) {
             Some(Val::List(items)) => {

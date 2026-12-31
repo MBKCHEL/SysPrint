@@ -1,6 +1,7 @@
 //! Configuration file handling (`config.lua`; the legacy `config.toml` is still read).
 use crate::luacfg::{self, Table, Val};
 use std::env;
+use std::fmt::Write as _;
 use std::fs;
 use std::path::PathBuf;
 use std::collections::HashMap;
@@ -17,6 +18,7 @@ pub struct Config {
     pub config_stronger: bool,
     pub fast_mode: bool,
     pub hide_logo: bool,
+    pub logo_gap: usize,
     pub show_sysprint_start_time: bool,
 
     pub order: OrderConfig,
@@ -50,6 +52,7 @@ impl Default for OrderConfig {
 macro_rules! field_type {
     (bool) => { bool };
     (str) => { String };
+    (num) => { usize };
     (list) => { Vec<String> };
     (map) => { HashMap<String, String> };
 }
@@ -57,6 +60,7 @@ macro_rules! field_type {
 macro_rules! default_value {
     (bool, $value:tt) => { $value };
     (str, $value:tt) => { String::from($value) };
+    (num, $value:tt) => { $value };
     (list, [$($item:expr),* $(,)?]) => { vec![$($item.to_string()),*] };
     (map, { $($k:ident = $v:expr),* $(,)? }) => { HashMap::from([$((stringify!($k).to_string(), $v.to_string())),*]) }
 }
@@ -68,6 +72,9 @@ macro_rules! read_field {
     ($t:expr, str, $key:ident, $default:tt) => {
         $t.take_str(stringify!($key))
             .unwrap_or_else(|| String::from($default))
+    };
+    ($t:expr, num, $key:ident, $default:tt) => {
+        $t.take_usize(stringify!($key)).unwrap_or($default)
     };
     ($t:expr, list, $key:ident, [$($item:expr),* $(,)?]) => {
         $t.take_strs(stringify!($key))
@@ -87,6 +94,9 @@ macro_rules! render_field {
     };
     ($out:expr, $level:expr, str, $key:ident, $value:expr) => {
         line_str($out, $level, stringify!($key), &$value)
+    };
+    ($out:expr, $level:expr, num, $key:ident, $value:expr) => {
+        line_num($out, $level, stringify!($key), $value)
     };
     ($out:expr, $level:expr, list, $key:ident, $value:expr) => {
         line_list($out, $level, stringify!($key), &$value)
@@ -306,6 +316,7 @@ impl Default for Config {
             config_stronger: false,
             fast_mode: false,
             hide_logo: false,
+            logo_gap: 3,
             show_sysprint_start_time: true,
             order: OrderConfig::default(),
             system: SystemConfig::default(),
@@ -333,6 +344,7 @@ impl Config {
             config_stronger: t.get_bool("config_stronger", false),
             fast_mode: t.get_bool("fast_mode", false),
             hide_logo: t.get_bool("hide_logo", false),
+            logo_gap: t.take_usize("logo_gap").unwrap_or(3),
             show_sysprint_start_time: t.get_bool("show_sysprint_start_time", true),
             order: OrderConfig::from_table(t),
             system: SystemConfig::from_table(t.get_table_mut("system")),
@@ -353,6 +365,7 @@ impl Config {
         line_bool(&mut out, 0, "config_stronger", self.config_stronger);
         line_bool(&mut out, 0, "fast_mode", self.fast_mode);
         line_bool(&mut out, 0, "hide_logo", self.hide_logo);
+        line_num(&mut out, 0, "logo_gap", self.logo_gap);
         line_bool(&mut out, 0, "show_sysprint_start_time", self.show_sysprint_start_time);
 
         out.push('\n');
@@ -412,6 +425,12 @@ fn line_str(out: &mut String, level: usize, key: &str, value: &str) {
     out.push_str(key);
     out.push_str(" = ");
     quoted(out, value);
+    end_line(out, level);
+}
+
+fn line_num(out: &mut String, level: usize, key: &str, value: usize) {
+    indent(out, level);
+    let _ = write!(out, "{key} = {value}");
     end_line(out, level);
 }
 
@@ -567,6 +586,7 @@ const CONFIG_HEADER: &str = r#"-- SysPrint configuration
 -- When a CLI flag contradicts the config, `config_stronger = true` makes the config win.
 -- Fast-mode disables GPU Vram and Temp info.
 -- `order` is a list with the block order; an empty list falls back to the default.
+-- `logo_gap` sets the number of spaces between the ASCII logo and the info.
 -- logo_color sets the color of the info labels (OS:, CPU name:, ...).
 -- Logos that contain color flags keep their own colors, so changing logo_color will not repaint them.
 -- Use the {d} flag in a logo file to make that part follow logo_color.
