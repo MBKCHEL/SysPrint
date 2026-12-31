@@ -26,7 +26,8 @@ fn vram_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) {
     }
 
     if opts.gpu.header_enabled_gpu {
-        let _ = writeln!(buf, "{}", parse_color(&opts.gpu.header_name_gpu, &opts.gpu.header_color_gpu));
+        let _ =
+            writeln!(buf, "{}", parse_color(&opts.gpu.header_name_gpu, &opts.gpu.header_color_gpu));
     }
 
     #[cfg(target_os = "linux")]
@@ -63,16 +64,49 @@ fn vram_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) {
 
     for item in &opts.gpu.order_gpu {
         match item.as_str() {
-            "gpu-name" => {let _ = writeln!(buf, "{}{} {}", parse_color(opts.gpu.naming_gpu_opts.get("gpu_name").map_or("GPU", String::as_str), c), opts.gpu.custom_separator_gpu
-                .get("gpu_name").map_or(":", String::as_str), data.name);}
-            "gpu-vram" => {if let Some(ref vram) = data.vram {
-                let _ = writeln!(buf, "{}{} {}", parse_color(opts.gpu.naming_gpu_opts.get("gpu_vram").map_or("VRAM", String::as_str), c), opts.gpu.custom_separator_gpu
-                    .get("gpu_vram").map_or(":", String::as_str), vram);
-            }}
-            "gpu-temp" => {if let Some(ref temp) = data.temp {
-                let _ = writeln!(buf, "{}{} {}", parse_color(opts.gpu.naming_gpu_opts.get("gpu_temp").map_or("GPU Temp", String::as_str), c), opts.gpu.custom_separator_gpu
-                    .get("gpu_temp").map_or(":", String::as_str),temp);
-            }}
+            "gpu-name" => {
+                let _ = writeln!(
+                    buf,
+                    "{}{} {}",
+                    parse_color(
+                        opts.gpu.naming_gpu_opts.get("gpu_name").map_or("GPU", String::as_str),
+                        c
+                    ),
+                    opts.gpu.custom_separator_gpu.get("gpu_name").map_or(":", String::as_str),
+                    data.name
+                );
+            }
+            "gpu-vram" => {
+                if let Some(ref vram) = data.vram {
+                    let _ = writeln!(
+                        buf,
+                        "{}{} {}",
+                        parse_color(
+                            opts.gpu.naming_gpu_opts.get("gpu_vram").map_or("VRAM", String::as_str),
+                            c
+                        ),
+                        opts.gpu.custom_separator_gpu.get("gpu_vram").map_or(":", String::as_str),
+                        vram
+                    );
+                }
+            }
+            "gpu-temp" => {
+                if let Some(ref temp) = data.temp {
+                    let _ = writeln!(
+                        buf,
+                        "{}{} {}",
+                        parse_color(
+                            opts.gpu
+                                .naming_gpu_opts
+                                .get("gpu_temp")
+                                .map_or("GPU Temp", String::as_str),
+                            c
+                        ),
+                        opts.gpu.custom_separator_gpu.get("gpu_temp").map_or(":", String::as_str),
+                        temp
+                    );
+                }
+            }
             _ => {}
         }
     }
@@ -108,7 +142,11 @@ fn clean_gpu_name(raw: &str) -> String {
         name = name[1..name.len() - 1].trim().to_string();
     }
 
-    if name.is_empty() { "Unknown GPU".to_string() } else { name }
+    if name.is_empty() {
+        "Unknown GPU".to_string()
+    } else {
+        name
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -166,8 +204,8 @@ pub fn get_nvidia_fast_info(opts: &DisplayOptions, fast_mode: bool) -> Option<Gp
                     if opts.gpu.vram {
                         data.vram = Some(format!(
                             "{:.2} GB / {:.2} GB",
-                            used_mb / 1024.0,
-                            total_mb / 1024.0
+                            used_mb / 1000.0,
+                            total_mb / 1000.0
                         ));
                     }
                     if opts.gpu.temp {
@@ -211,8 +249,8 @@ fn get_nvidia_info(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData> {
     }
 
     if parts.len() >= 4 {
-        let mem_total: f64 = parts[1].parse().unwrap_or(0.0) / 1024.0;
-        let mem_used: f64 = parts[2].parse().unwrap_or(0.0) / 1024.0;
+        let mem_total: f64 = parts[1].parse().unwrap_or(0.0) / 1000.0;
+        let mem_used: f64 = parts[2].parse().unwrap_or(0.0) / 1000.0;
 
         if opts.gpu.vram {
             data.vram = Some(format!("{:.2} GB / {:.2} GB", mem_used, mem_total));
@@ -387,8 +425,8 @@ fn get_linux_sysfs_gpu(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData
                 .unwrap_or(0.0);
 
             if total_bytes > 0.0 {
-                let used_gb = used_bytes / 1024.0 / 1024.0 / 1024.0;
-                let total_gb = total_bytes / 1024.0 / 1024.0 / 1024.0;
+                let used_gb = used_bytes / 1000.0 / 1000.0 / 1000.0;
+                let total_gb = total_bytes / 1000.0 / 1000.0 / 1000.0;
                 data.vram = Some(format!("{:.2} GB / {:.2} GB", used_gb, total_gb));
             }
         }
@@ -418,8 +456,8 @@ fn get_linux_sysfs_gpu(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData
 
 #[cfg(windows)]
 fn get_windows_gpu_info(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData> {
-    use winreg::RegKey;
     use winreg::enums::*;
+    use winreg::RegKey;
 
     let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
     let video_key_path =
@@ -444,14 +482,14 @@ fn get_windows_gpu_info(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuDat
                     if let Ok(mem_bytes) =
                         gpu_sub_key.get_value::<u64, _>("HardwareInformation.MemorySize")
                     {
-                        let gb = mem_bytes as f64 / 1024.0 / 1024.0 / 1024.0;
+                        let gb = mem_bytes as f64 / 1000.0 / 1000.0 / 1000.0;
                         if gb > 0.0 {
                             data.vram = Some(format!("{:.2} GB", gb));
                         }
                     } else if let Ok(mem_bytes) =
                         gpu_sub_key.get_value::<u32, _>("HardwareInformation.MemorySize")
                     {
-                        let gb = mem_bytes as f64 / 1024.0 / 1024.0 / 1024.0;
+                        let gb = mem_bytes as f64 / 1000.0 / 1000.0 / 1000.0;
                         if gb > 0.0 {
                             data.vram = Some(format!("{:.2} GB", gb));
                         }
@@ -608,8 +646,8 @@ fn get_generic_gpu_name() -> String {
 
     #[cfg(windows)]
     {
-        use winreg::RegKey;
         use winreg::enums::*;
+        use winreg::RegKey;
 
         let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
         let path = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfba-08002be10318}";

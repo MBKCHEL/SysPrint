@@ -9,7 +9,11 @@ pub fn memory_info(opts: &DisplayOptions, buf: &mut String, sys: &System, c: &st
     }
 
     if opts.memory.header_enabled_memory {
-        let _ = writeln!(buf, "{}", parse_color(&opts.memory.header_name_memory, &opts.memory.header_color_memory));
+        let _ = writeln!(
+            buf,
+            "{}",
+            parse_color(&opts.memory.header_name_memory, &opts.memory.header_color_memory)
+        );
     }
 
     for item in &opts.memory.order_memory {
@@ -31,8 +35,8 @@ pub fn memory_info(opts: &DisplayOptions, buf: &mut String, sys: &System, c: &st
 }
 
 pub fn ram_info(opts: &DisplayOptions, sys: &System, buf: &mut String, c: &str) {
-    let total_ram = sys.total_memory() as f64 / 1024.0 / 1024.0 / 1024.0;
-    let used_ram = sys.used_memory() as f64 / 1024.0 / 1024.0 / 1024.0;
+    let total_ram = sys.total_memory() as f64 / 1000.0 / 1000.0 / 1000.0;
+    let used_ram = sys.used_memory() as f64 / 1000.0 / 1000.0 / 1000.0;
 
     let (label, val_str) = match (opts.memory.ram_used, opts.memory.ram_total) {
         (true, true) => ("RAM", format!("{:.2} GB / {:.2} GB", used_ram, total_ram)),
@@ -41,13 +45,18 @@ pub fn ram_info(opts: &DisplayOptions, sys: &System, buf: &mut String, c: &str) 
         (false, false) => return,
     };
 
-    let _ = writeln!(buf, "{}{} {}", parse_color(opts.memory.naming_memory_opts.get("ram").map_or(label, String::as_str), c), opts.memory.custom_separator_memory
-        .get("ram").map_or(":", String::as_str),val_str);
+    let _ = writeln!(
+        buf,
+        "{}{} {}",
+        parse_color(opts.memory.naming_memory_opts.get("ram").map_or(label, String::as_str), c),
+        opts.memory.custom_separator_memory.get("ram").map_or(":", String::as_str),
+        val_str
+    );
 }
 
 pub fn swap_info(opts: &DisplayOptions, sys: &System, buf: &mut String, c: &str) {
-    let total_swap = sys.total_swap() as f64 / 1024.0 / 1024.0 / 1024.0;
-    let used_swap = sys.used_swap() as f64 / 1024.0 / 1024.0 / 1024.0;
+    let total_swap = sys.total_swap() as f64 / 1000.0 / 1000.0 / 1000.0;
+    let used_swap = sys.used_swap() as f64 / 1000.0 / 1000.0 / 1000.0;
 
     if total_swap <= 0.001 {
         return;
@@ -60,6 +69,11 @@ pub fn swap_info(opts: &DisplayOptions, sys: &System, buf: &mut String, c: &str)
         (false, false) => return,
     };
 
-    let _ = writeln!(buf, "{}{} {}", parse_color(opts.memory.naming_memory_opts.get("swap").map_or(label, String::as_str), c), opts.memory.custom_separator_memory
-        .get("swap").map_or(":", String::as_str),val_str);
+    let _ = writeln!(
+        buf,
+        "{}{} {}",
+        parse_color(opts.memory.naming_memory_opts.get("swap").map_or(label, String::as_str), c),
+        opts.memory.custom_separator_memory.get("swap").map_or(":", String::as_str),
+        val_str
+    );
 }
