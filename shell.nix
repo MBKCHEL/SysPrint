@@ -2,4 +2,4 @@
   pkgs ? import <nixpkgs> { },
 }:
 
-pkgs.callPackage ./nix/devshell.nix
+pkgs.callPackage ./nix/devshell.nix { }
