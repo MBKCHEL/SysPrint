@@ -19,6 +19,7 @@ pub struct Config {
     pub fast_mode: bool,
     pub hide_logo: bool,
     pub logo_gap: usize,
+    pub unit_of_memory: String,
     pub show_sysprint_start_time: bool,
 
     pub order: OrderConfig,
@@ -317,6 +318,7 @@ impl Default for Config {
             fast_mode: false,
             hide_logo: false,
             logo_gap: 3,
+            unit_of_memory: String::from("GiB"),
             show_sysprint_start_time: true,
             order: OrderConfig::default(),
             system: SystemConfig::default(),
@@ -345,6 +347,9 @@ impl Config {
             fast_mode: t.get_bool("fast_mode", false),
             hide_logo: t.get_bool("hide_logo", false),
             logo_gap: t.take_usize("logo_gap").unwrap_or(3),
+            unit_of_memory: (t)
+                .take_str("unit_of_memory")
+                .unwrap_or_else(|| String::from("GiB")),
             show_sysprint_start_time: t.get_bool("show_sysprint_start_time", true),
             order: OrderConfig::from_table(t),
             system: SystemConfig::from_table(t.get_table_mut("system")),
@@ -366,6 +371,7 @@ impl Config {
         line_bool(&mut out, 0, "fast_mode", self.fast_mode);
         line_bool(&mut out, 0, "hide_logo", self.hide_logo);
         line_num(&mut out, 0, "logo_gap", self.logo_gap);
+        line_str(&mut out, 0, "unit_of_memory", &self.unit_of_memory);
         line_bool(&mut out, 0, "show_sysprint_start_time", self.show_sysprint_start_time);
 
         out.push('\n');

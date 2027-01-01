@@ -121,6 +121,7 @@ fn main() {
         fast_mode: decide_bool(args.fast_mode, cfg.fast_mode, config_stronger),
         hide_logo: decide_bool(args.hide_logo, cfg.hide_logo, config_stronger),
         logo_gap: cfg.logo_gap,
+        unit_of_memory: cfg.unit_of_memory,
         show_sysprint_start_time: decide_bool(
             args.show_sysprint_start_time,
             cfg.show_sysprint_start_time,

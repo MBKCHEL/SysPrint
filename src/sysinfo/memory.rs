@@ -35,13 +35,22 @@ pub fn memory_info(opts: &DisplayOptions, buf: &mut String, sys: &System, c: &st
 }
 
 pub fn ram_info(opts: &DisplayOptions, sys: &System, buf: &mut String, c: &str) {
-    let total_ram = sys.total_memory() as f64 / 1000.0 / 1000.0 / 1000.0;
-    let used_ram = sys.used_memory() as f64 / 1000.0 / 1000.0 / 1000.0;
+    let (divisor, unit) = match opts.unit_of_memory.as_str() {
+        "GB" => (1000.0_f64.powi(3), "GB"),
+        "GiB" => (1024.0_f64.powi(3), "GiB"),
+        _ => {
+            let _ = writeln!(buf, "Error unit");
+            return;
+        }
+    };
+
+    let total_ram = sys.total_memory() as f64 / divisor;
+    let used_ram = sys.used_memory() as f64 / divisor;
 
     let (label, val_str) = match (opts.memory.ram_used, opts.memory.ram_total) {
-        (true, true) => ("RAM", format!("{:.2} GB / {:.2} GB", used_ram, total_ram)),
-        (true, false) => ("Used RAM", format!("{:.2} GB", used_ram)),
-        (false, true) => ("Total RAM", format!("{:.2} GB", total_ram)),
+        (true, true) => ("RAM", format!("{:.2} {unit} / {:.2} {unit}", used_ram, total_ram)),
+        (true, false) => ("Used RAM", format!("{:.2} {unit}", used_ram)),
+        (false, true) => ("Total RAM", format!("{:.2} {unit}", total_ram)),
         (false, false) => return,
     };
 
@@ -55,17 +64,26 @@ pub fn ram_info(opts: &DisplayOptions, sys: &System, buf: &mut String, c: &str) 
 }
 
 pub fn swap_info(opts: &DisplayOptions, sys: &System, buf: &mut String, c: &str) {
-    let total_swap = sys.total_swap() as f64 / 1000.0 / 1000.0 / 1000.0;
-    let used_swap = sys.used_swap() as f64 / 1000.0 / 1000.0 / 1000.0;
+    let (divisor, unit) = match opts.unit_of_memory.as_str() {
+        "GB" => (1000.0_f64.powi(3), "GB"),
+        "GiB" => (1024.0_f64.powi(3), "GiB"),
+        _ => {
+            let _ = writeln!(buf, "Error unit");
+            return;
+        }
+    };
+
+    let total_swap = sys.total_swap() as f64 / divisor;
+    let used_swap = sys.used_swap() as f64 / divisor;
 
     if total_swap <= 0.001 {
         return;
     }
 
     let (label, val_str) = match (opts.memory.swap_used, opts.memory.swap_total) {
-        (true, true) => ("Swap", format!("{:.2} GB / {:.2} GB", used_swap, total_swap)),
-        (true, false) => ("Used Swap", format!("{:.2} GB", used_swap)),
-        (false, true) => ("Total Swap", format!("{:.2} GB", total_swap)),
+        (true, true) => ("Swap", format!("{:.2} {unit} / {:.2} {unit}", used_swap, total_swap)),
+        (true, false) => ("Used Swap", format!("{:.2} {unit}", used_swap)),
+        (false, true) => ("Total Swap", format!("{:.2} {unit}", total_swap)),
         (false, false) => return,
     };
 

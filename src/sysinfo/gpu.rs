@@ -15,6 +15,21 @@ impl GpuData {
     }
 }
 
+fn memory_unit(opts: &DisplayOptions, buf: &mut String) -> Option<(f64, &'static str)> {
+    match opts.unit_of_memory.as_str() {
+        "GB" => Some((1000.0_f64.powi(3), "GB")),
+        "GiB" => Some((1024.0_f64.powi(3), "GiB")),
+        _ => {
+            let _ = writeln!(buf, "Error unit");
+            None
+        }
+    }
+}
+
+fn format_bytes_pair(used_bytes: f64, total_bytes: f64, divisor: f64, unit: &str) -> String {
+    format!("{:.2} {unit} / {:.2} {unit}", used_bytes / divisor, total_bytes / divisor)
+}
+
 pub fn get_gpu_info(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) {
     vram_gpu(opts, buf, fast_mode, c);
 }
@@ -30,16 +45,21 @@ fn vram_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) {
             writeln!(buf, "{}", parse_color(&opts.gpu.header_name_gpu, &opts.gpu.header_color_gpu));
     }
 
+    let Some((divisor, unit)) = memory_unit(opts, buf) else {
+        return;
+    };
+
     #[cfg(target_os = "linux")]
-    let data = get_linux_sysfs_gpu(opts, fast_mode)
-        .or_else(|| get_nvidia_fast_info(opts, fast_mode))
-        .or_else(|| get_nvidia_info(opts, fast_mode));
+    let data = get_linux_sysfs_gpu(opts, fast_mode, divisor, unit)
+        .or_else(|| get_nvidia_fast_info(opts, fast_mode, divisor, unit))
+        .or_else(|| get_nvidia_info(opts, fast_mode, divisor, unit));
 
     #[cfg(target_os = "macos")]
     let data = get_macos_gpu_info(opts);
 
     #[cfg(windows)]
-    let data = get_nvidia_info(opts, fast_mode).or_else(|| get_windows_gpu_info(opts, fast_mode));
+    let data = get_nvidia_info(opts, fast_mode, divisor, unit)
+        .or_else(|| get_windows_gpu_info(opts, fast_mode, divisor, unit));
 
     #[cfg(target_os = "freebsd")]
     let data = get_freebsd_gpu_info(opts);
@@ -150,7 +170,12 @@ fn clean_gpu_name(raw: &str) -> String {
 }
 
 #[cfg(target_os = "linux")]
-pub fn get_nvidia_fast_info(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData> {
+pub fn get_nvidia_fast_info(
+    opts: &DisplayOptions,
+    fast_mode: bool,
+    divisor: f64,
+    unit: &str,
+) -> Option<GpuData> {
     use std::fs;
     use std::path::Path;
 
@@ -202,11 +227,8 @@ pub fn get_nvidia_fast_info(opts: &DisplayOptions, fast_mode: bool) -> Option<Gp
                     let used_mb: f64 = parts[0].parse().unwrap_or(0.0);
                     let total_mb: f64 = parts[1].parse().unwrap_or(0.0);
                     if opts.gpu.vram {
-                        data.vram = Some(format!(
-                            "{:.2} GB / {:.2} GB",
-                            used_mb / 1000.0,
-                            total_mb / 1000.0
-                        ));
+                        let mb_divisor = divisor / 1000.0_f64.powi(2);
+                        data.vram = Some(format_bytes_pair(used_mb, total_mb, mb_divisor, unit));
                     }
                     if opts.gpu.temp {
                         data.temp = Some(format!("{}°C", parts[2]));
@@ -220,7 +242,12 @@ pub fn get_nvidia_fast_info(opts: &DisplayOptions, fast_mode: bool) -> Option<Gp
 }
 
 #[cfg(any(target_os = "linux", windows))]
-fn get_nvidia_info(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData> {
+fn get_nvidia_info(
+    opts: &DisplayOptions,
+    fast_mode: bool,
+    divisor: f64,
+    unit: &str,
+) -> Option<GpuData> {
     let query_args = if fast_mode {
         vec!["--query-gpu=gpu_name", "--format=csv,noheader,nounits"]
     } else {
@@ -249,11 +276,12 @@ fn get_nvidia_info(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData> {
     }
 
     if parts.len() >= 4 {
-        let mem_total: f64 = parts[1].parse().unwrap_or(0.0) / 1000.0;
-        let mem_used: f64 = parts[2].parse().unwrap_or(0.0) / 1000.0;
+        let mem_total: f64 = parts[1].parse().unwrap_or(0.0);
+        let mem_used: f64 = parts[2].parse().unwrap_or(0.0);
 
         if opts.gpu.vram {
-            data.vram = Some(format!("{:.2} GB / {:.2} GB", mem_used, mem_total));
+            let mb_divisor = divisor / 1000.0_f64.powi(2);
+            data.vram = Some(format_bytes_pair(mem_used, mem_total, mb_divisor, unit));
         }
         if opts.gpu.temp {
             data.temp = Some(format!("{}°C", parts[3]));
@@ -364,7 +392,12 @@ fn lookup_pci_name(vendor_id: u16, device_id: u16) -> Option<String> {
 }
 
 #[cfg(target_os = "linux")]
-fn get_linux_sysfs_gpu(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData> {
+fn get_linux_sysfs_gpu(
+    opts: &DisplayOptions,
+    fast_mode: bool,
+    divisor: f64,
+    unit: &str,
+) -> Option<GpuData> {
     use std::fs;
     use std::path::Path;
 
@@ -425,9 +458,7 @@ fn get_linux_sysfs_gpu(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData
                 .unwrap_or(0.0);
 
             if total_bytes > 0.0 {
-                let used_gb = used_bytes / 1000.0 / 1000.0 / 1000.0;
-                let total_gb = total_bytes / 1000.0 / 1000.0 / 1000.0;
-                data.vram = Some(format!("{:.2} GB / {:.2} GB", used_gb, total_gb));
+                data.vram = Some(format_bytes_pair(used_bytes, total_bytes, divisor, unit));
             }
         }
 
@@ -455,7 +486,12 @@ fn get_linux_sysfs_gpu(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData
 }
 
 #[cfg(windows)]
-fn get_windows_gpu_info(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuData> {
+fn get_windows_gpu_info(
+    opts: &DisplayOptions,
+    fast_mode: bool,
+    divisor: f64,
+    unit: &str,
+) -> Option<GpuData> {
     use winreg::enums::*;
     use winreg::RegKey;
 
@@ -482,16 +518,16 @@ fn get_windows_gpu_info(opts: &DisplayOptions, fast_mode: bool) -> Option<GpuDat
                     if let Ok(mem_bytes) =
                         gpu_sub_key.get_value::<u64, _>("HardwareInformation.MemorySize")
                     {
-                        let gb = mem_bytes as f64 / 1000.0 / 1000.0 / 1000.0;
-                        if gb > 0.0 {
-                            data.vram = Some(format!("{:.2} GB", gb));
+                        let val = mem_bytes as f64 / divisor;
+                        if val > 0.0 {
+                            data.vram = Some(format!("{:.2} {unit}", val));
                         }
                     } else if let Ok(mem_bytes) =
                         gpu_sub_key.get_value::<u32, _>("HardwareInformation.MemorySize")
                     {
-                        let gb = mem_bytes as f64 / 1000.0 / 1000.0 / 1000.0;
-                        if gb > 0.0 {
-                            data.vram = Some(format!("{:.2} GB", gb));
+                        let val = mem_bytes as f64 / divisor;
+                        if val > 0.0 {
+                            data.vram = Some(format!("{:.2} {unit}", val));
                         }
                     }
                 }
