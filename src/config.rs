@@ -67,24 +67,32 @@ macro_rules! default_value {
 }
 
 macro_rules! read_field {
-    ($t:expr, bool, $key:ident, $default:tt) => {
-        $t.get_bool(stringify!($key), $default)
+    ($t:expr, bool, $key:ident, $default:tt, $dirty:expr) => {
+        $t.get_bool_tracked(stringify!($key), $default, $dirty)
     };
-    ($t:expr, str, $key:ident, $default:tt) => {
-        $t.take_str(stringify!($key))
-            .unwrap_or_else(|| String::from($default))
+    ($t:expr, str, $key:ident, $default:tt, $dirty:expr) => {
+        $t.take_str(stringify!($key)).unwrap_or_else(|| {
+            *$dirty = true;
+            String::from($default)
+        })
     };
-    ($t:expr, num, $key:ident, $default:tt) => {
-        $t.take_usize(stringify!($key)).unwrap_or($default)
+    ($t:expr, num, $key:ident, $default:tt, $dirty:expr) => {
+        $t.take_usize(stringify!($key)).unwrap_or_else(|| {
+            *$dirty = true;
+            $default
+        })
     };
-    ($t:expr, list, $key:ident, [$($item:expr),* $(,)?]) => {
-        $t.take_strs(stringify!($key))
-            .unwrap_or_else(|| vec![$($item.to_string()),*])
+    ($t:expr, list, $key:ident, [$($item:expr),* $(,)?], $dirty:expr) => {
+        $t.take_strs(stringify!($key)).unwrap_or_else(|| {
+            *$dirty = true;
+            vec![$($item.to_string()),*]
+        })
     };
-    ($t:expr, map, $key:ident, { $($k:ident = $v:expr),* $(,)? }) => {
-        $t.get_map(
+    ($t:expr, map, $key:ident, { $($k:ident = $v:expr),* $(,)? }, $dirty:expr) => {
+        $t.get_map_tracked(
             stringify!($key),
             HashMap::from([$((stringify!($k).to_string(), $v.to_string())),*]),
+            $dirty,
         )
     };
 }
@@ -127,10 +135,13 @@ macro_rules! section_config {
         }
 
         impl $name {
-            fn from_table(t: Option<&mut Table>) -> Self {
-                let Some(t) = t else { return Self::default() };
+            fn from_table(t: Option<&mut Table>, needs_rewrite: &mut bool) -> Self {
+                let Some(t) = t else {
+                    *needs_rewrite = true;
+                    return Self::default();
+                };
                 Self {
-                    $( $field: read_field!(t, $kind, $field, $default), )*
+                    $( $field: read_field!(t, $kind, $field, $default, needs_rewrite), )*
                 }
             }
 
@@ -332,32 +343,43 @@ impl Default for Config {
 }
 
 impl Config {
-    fn from_table(t: &mut Table) -> Self {
+    fn from_table(t: &mut Table, needs_rewrite: &mut bool) -> Self {
         Self {
-            logo: t
-                .take_str("logo")
-                .unwrap_or_else(|| String::from("default")),
-            logo_color: t
-                .take_str("logo_color")
-                .unwrap_or_else(|| String::from("default")),
-            custom_logo_path: t
-                .take_str("custom_logo_path")
-                .unwrap_or_else(|| String::from("none")),
-            config_stronger: t.get_bool("config_stronger", false),
-            fast_mode: t.get_bool("fast_mode", false),
-            hide_logo: t.get_bool("hide_logo", false),
-            logo_gap: t.take_usize("logo_gap").unwrap_or(3),
-            unit_of_memory: (t)
-                .take_str("unit_of_memory")
-                .unwrap_or_else(|| String::from("GiB")),
-            show_sysprint_start_time: t.get_bool("show_sysprint_start_time", true),
-            order: OrderConfig::from_table(t),
-            system: SystemConfig::from_table(t.get_table_mut("system")),
-            cpu: CpuConfig::from_table(t.get_table_mut("cpu")),
-            gpu: GpuConfig::from_table(t.get_table_mut("gpu")),
-            memory: MemoryConfig::from_table(t.get_table_mut("memory")),
-            other: OtherConfig::from_table(t.get_table_mut("other")),
-            disks: DisksConfig::from_table(t.get_table_mut("disks")),
+            logo: t.take_str("logo").unwrap_or_else(|| {
+                *needs_rewrite = true;
+                String::from("default")
+            }),
+            logo_color: t.take_str("logo_color").unwrap_or_else(|| {
+                *needs_rewrite = true;
+                String::from("default")
+            }),
+            custom_logo_path: t.take_str("custom_logo_path").unwrap_or_else(|| {
+                *needs_rewrite = true;
+                String::from("none")
+            }),
+            config_stronger: t.get_bool_tracked("config_stronger", false, needs_rewrite),
+            fast_mode: t.get_bool_tracked("fast_mode", false, needs_rewrite),
+            hide_logo: t.get_bool_tracked("hide_logo", false, needs_rewrite),
+            logo_gap: t.take_usize("logo_gap").unwrap_or_else(|| {
+                *needs_rewrite = true;
+                3
+            }),
+            unit_of_memory: t.take_str("unit_of_memory").unwrap_or_else(|| {
+                *needs_rewrite = true;
+                String::from("GiB")
+            }),
+            show_sysprint_start_time: t.get_bool_tracked(
+                "show_sysprint_start_time",
+                true,
+                needs_rewrite,
+            ),
+            order: OrderConfig::from_table(t, needs_rewrite),
+            system: SystemConfig::from_table(t.get_table_mut("system"), needs_rewrite),
+            cpu: CpuConfig::from_table(t.get_table_mut("cpu"), needs_rewrite),
+            gpu: GpuConfig::from_table(t.get_table_mut("gpu"), needs_rewrite),
+            memory: MemoryConfig::from_table(t.get_table_mut("memory"), needs_rewrite),
+            other: OtherConfig::from_table(t.get_table_mut("other"), needs_rewrite),
+            disks: DisksConfig::from_table(t.get_table_mut("disks"), needs_rewrite),
         }
     }
     fn render(&self) -> String {
@@ -391,16 +413,22 @@ impl Config {
 }
 
 impl OrderConfig {
-    fn from_table(t: &mut Table) -> Self {
+    fn from_table(t: &mut Table, needs_rewrite: &mut bool) -> Self {
         if matches!(t.get("order"), Some(Val::Tab(_))) {
             if let Some(section) = t.get_table_mut("order") {
                 return Self {
-                    order: section.take_strs("order").unwrap_or_else(default_order),
+                    order: section.take_strs("order").unwrap_or_else(|| {
+                        *needs_rewrite = true;
+                        default_order()
+                    }),
                 };
             }
         }
         Self {
-            order: t.take_strs("order").unwrap_or_else(default_order),
+            order: t.take_strs("order").unwrap_or_else(|| {
+                *needs_rewrite = true;
+                default_order()
+            }),
         }
     }
 }
@@ -547,8 +575,9 @@ pub fn load() -> Result<Option<Config>, String> {
 
     match luacfg::parse(&contents) {
         Ok(mut table) => {
-            let cfg = Config::from_table(&mut table);
-            if !is_legacy {
+            let mut needs_rewrite = false;
+            let cfg = Config::from_table(&mut table, &mut needs_rewrite);
+            if !is_legacy && needs_rewrite {
                 let rendered = cfg.render();
                 if rendered != contents {
                     let _ = fs::write(&path, rendered);
