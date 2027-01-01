@@ -1,5 +1,6 @@
 # Example home-manager configuration for SysPrint.
-# Every option below is shown with its default value, except where noted.
+# Values shown are the defaults unless marked otherwise.
+{ inputs, ... }:
 {
   imports = [ inputs.sysprint.homeManagerModules.default ];
 
@@ -9,34 +10,17 @@
     settings = {
       # Logo
       logo = "default"; # or a distro name, e.g. "nixos", "arch"
-      logo-color = "default"; # or red, green, blue, ...
+      logo-color = "default"; # or red, green, blue, #rrggbb, ...
       custom-logo-path = "none"; # e.g. "~/my_logo.txt"
+      hide-logo = false;
+      logo-gap = 3;
 
       # Behaviour
       config-stronger = false;
       fast-mode = false; # disables GPU VRAM and temperature info
       show-sysprint-start-time = true;
 
-      # Blocks: turn off a whole block or single fields
-      system.enabled = true;
-      cpu.temp = false;
-      gpu = {
-        enabled = true;
-        vram = false;
-      };
-      other.battery = false; # handy on a desktop PC
-      disks.enabled = true;
-
-      # Headers: rename/recolor/hide the line above a block
-      system.header-name-system = "── System ──";
-      cpu.header-color-cpu = "purple";
-      gpu.header-enabled-gpu = true;
-      disks.header-name-disk = "── Disks ──";
-    };
-
-    # Escape hatch for anything not exposed in `settings`
-    # (e.g. `order`, per-block `order-*`, or brand-new config keys).
-    extraSettings = {
+      # Block order
       order = [
         "system"
         "cpu"
@@ -45,11 +29,57 @@
         "other"
         "disks"
       ];
-      cpu.order_cpu = [
+
+      # Blocks: turn off a whole block or single fields
+      system.enabled = true;
+      cpu.temp = false; # example override
+      gpu = {
+        enabled = true;
+        vram = false; # example override
+      };
+      memory = {
+        enabled = true;
+        swap = true;
+      };
+      other = {
+        enabled = true;
+        battery = false; # handy on a desktop PC
+        battery-status = false;
+        local-time = true;
+      };
+      disks.enabled = true;
+
+      # Headers: rename/recolor/hide the line above a block
+      system.header-name-system = "── System ──"; # example override
+      cpu.header-color-cpu = "purple"; # example override
+      gpu.header-enabled-gpu = true;
+      disks.header-name-disk = "── Disks ──"; # example override
+
+      # Per-section field order, labels and separators
+      cpu.order-cpu = [
         "cpu-name"
         "cpu-usage"
         "cpu-temp"
       ];
+      system.naming-system-opts = {
+        os_name = "OS";
+        kernel = "Kernel";
+        arch = "Architecture";
+        os_version = "OS Version";
+        init = "Init";
+        host = "Host";
+        user = "User";
+        uptime = "Uptime";
+      };
+      memory.custom-separator-memory = {
+        ram = ":";
+        swap = ":";
+      };
+    };
+
+    # Escape hatch for brand-new config.lua keys not exposed in `settings` yet.
+    extraSettings = {
+      # example_new_key = true;
     };
   };
 }
