@@ -119,6 +119,8 @@ fn append_color(out: &mut String, text: &str, color_str: &str) {
         "\x1b[1;36m"
     } else if color.eq_ignore_ascii_case("white") {
         "\x1b[1;37m"
+    } else if color.eq_ignore_ascii_case("gray") {
+        "\x1b[1;90m"
     } else if color.eq_ignore_ascii_case("orange") {
         "\x1b[1;38;2;255;165;0m"
     } else {
@@ -141,8 +143,9 @@ pub fn get_logo<'a>(
     custom_logo_path: &str,
     opts: &DisplayOptions
 ) -> (Vec<LogoLine>, usize, &'a str) {
-    if opts.hide_logo == true {
-        return (vec![], 0, "");
+    if opts.hide_logo {
+        let active_color = if custom_color != "default" { custom_color } else { "white" };
+        return (vec![], 0, active_color);
     }
     let os_name = if logo != "default" {
         logo.to_lowercase()
