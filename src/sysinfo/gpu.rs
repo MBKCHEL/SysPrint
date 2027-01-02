@@ -565,17 +565,7 @@ fn get_freebsd_gpu_info(opts: &DisplayOptions) -> Option<GpuData> {
     }
 
     let mut data = GpuData::new(clean_gpu_name(&name));
-
-    if opts.gpu.temp {
-        if let Ok(sysctl_out) = Command::new("sysctl").arg("-n").arg("dev.amdtemp.0.core0").output()
-        {
-            let temp_str = String::from_utf8_lossy(&sysctl_out.stdout).trim().to_string();
-            if !temp_str.is_empty() {
-                data.temp = Some(temp_str);
-            }
-        }
-    }
-
+    
     Some(data)
 }
 
