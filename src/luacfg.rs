@@ -99,13 +99,30 @@ impl Table {
         self.0.iter_mut().find(|(k, _)| key_matches(k, key)).map(|(_, v)| v)
     }
 
-    pub fn get_map(&mut self, key: &str, mut default: HashMap<String, String>) -> HashMap<String, String> {
+    pub fn get_map_tracked(
+        &mut self,
+        key: &str,
+        mut default: HashMap<String, String>,
+        needs_rewrite: &mut bool,
+    ) -> HashMap<String, String> {
+        let mut found = 0usize;
+        let expected = default.len();
         if let Some(Val::Tab(t)) = self.get_mut(key) {
             for (k, v) in t.0.drain(..) {
                 if let Val::Str(s) = v {
+                    if default.contains_key(&k) {
+                        found += 1;
+                    }
                     default.insert(k, s);
+                } else {
+                    *needs_rewrite = true;
                 }
             }
+            if found < expected {
+                *needs_rewrite = true;
+            }
+        } else {
+            *needs_rewrite = true;
         }
         default
     }
@@ -133,10 +150,13 @@ impl Table {
         }
     }
 
-    pub fn get_bool(&self, key: &str, default: bool) -> bool {
+    pub fn get_bool_tracked(&self, key: &str, default: bool, needs_rewrite: &mut bool) -> bool {
         match self.get(key) {
             Some(Val::Bool(b)) => *b,
-            _ => default,
+            _ => {
+                *needs_rewrite = true;
+                default
+            }
         }
     }
 
@@ -218,7 +238,7 @@ impl<'a> Parser<'a> {
         Err(format!("line {}: {msg}", self.line))
     }
 
-    fn skip_ws(&mut self) {
+    fn skip_ws(&mut self) -> Result<(), String> {
         loop {
             match self.peek() {
                 Some(c) if c.is_whitespace() => {
@@ -226,24 +246,30 @@ impl<'a> Parser<'a> {
                 }
                 Some('#') => self.line_comment(),
                 Some('-') if self.peek2() == Some('-') => {
+                    let start_line = self.line;
                     self.bump();
                     self.bump();
                     if self.peek() == Some('[') && self.peek2() == Some('[') {
                         self.bump();
                         self.bump();
+                        let mut closed = false;
                         while self.peek().is_some() {
                             if self.peek() == Some(']') && self.peek2() == Some(']') {
                                 self.bump();
                                 self.bump();
+                                closed = true;
                                 break;
                             }
                             self.bump();
+                        }
+                        if !closed {
+                            return Err(format!("line {start_line}: unterminated block comment"));
                         }
                     } else {
                         self.line_comment();
                     }
                 }
-                _ => return,
+                _ => return Ok(()),
             }
         }
     }
@@ -260,7 +286,7 @@ impl<'a> Parser<'a> {
     fn word(&mut self) -> String {
         let start = self.i;
         while let Some(c) = self.peek() {
-            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+            if c.is_ascii_alphanumeric() || c == '_' || (c == '-' && self.peek2() != Some('-')) {
                 self.bump();
             } else {
                 break;
@@ -345,7 +371,7 @@ impl<'a> Parser<'a> {
         let mut root = Table::default();
         let mut section: Vec<String> = Vec::new();
         loop {
-            self.skip_ws();
+            self.skip_ws()?;
             match self.peek() {
                 None => return Ok(root),
                 Some('[') => {
@@ -355,9 +381,9 @@ impl<'a> Parser<'a> {
                     }
                     let mut path = Vec::new();
                     loop {
-                        self.skip_ws();
+                        self.skip_ws()?;
                         path.push(self.key()?);
-                        self.skip_ws();
+                        self.skip_ws()?;
                         if self.peek() == Some('.') {
                             self.bump();
                         } else {
@@ -398,10 +424,10 @@ impl<'a> Parser<'a> {
         let mut path = Vec::with_capacity(4);
         path.push(self.key()?);
         loop {
-            self.skip_ws();
+            self.skip_ws()?;
             if self.peek() == Some('.') {
                 self.bump();
-                self.skip_ws();
+                self.skip_ws()?;
                 path.push(self.key()?);
             } else {
                 return Ok(path);
@@ -410,7 +436,7 @@ impl<'a> Parser<'a> {
     }
 
     fn value(&mut self) -> Result<Val, String> {
-        self.skip_ws();
+        self.skip_ws()?;
         match self.peek() {
             Some('"') | Some('\'') => Ok(Val::Str(self.string()?)),
             Some('{') => self.table(),
@@ -419,7 +445,10 @@ impl<'a> Parser<'a> {
             Some(c) if c.is_ascii_alphabetic() || c == '_' => {
                 let start = self.i;
                 while let Some(c) = self.peek() {
-                    if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                    if c.is_ascii_alphanumeric()
+                        || c == '_'
+                        || (c == '-' && self.peek2() != Some('-'))
+                    {
                         self.bump();
                     } else {
                         break;
@@ -457,7 +486,10 @@ impl<'a> Parser<'a> {
             }
             Some(c) if c.is_ascii_alphanumeric() || c == '_' || c == '-' => {
                 while let Some(c) = self.peek() {
-                    if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                    if c.is_ascii_alphanumeric()
+                        || c == '_'
+                        || (c == '-' && self.peek2() != Some('-'))
+                    {
                         self.bump();
                     } else {
                         break;
@@ -466,7 +498,9 @@ impl<'a> Parser<'a> {
             }
             _ => return false,
         }
-        self.skip_ws();
+        if self.skip_ws().is_err() {
+            return false;
+        }
         matches!(self.peek(), Some('=') | Some('.'))
     }
 
@@ -477,7 +511,7 @@ impl<'a> Parser<'a> {
         let mut list: Vec<Val> = Vec::new();
         let mut is_table: Option<bool> = None;
         loop {
-            self.skip_ws();
+            self.skip_ws()?;
             match self.peek() {
                 None => return self.err("unterminated table"),
                 Some('}') => {
@@ -512,7 +546,7 @@ impl<'a> Parser<'a> {
             } else {
                 list.push(self.value()?);
             }
-            self.skip_ws();
+            self.skip_ws()?;
             match self.peek() {
                 Some(',') | Some(';') => {
                     self.bump();
@@ -532,7 +566,7 @@ impl<'a> Parser<'a> {
         self.bump(); // '['
         let mut list = Vec::new();
         loop {
-            self.skip_ws();
+            self.skip_ws()?;
             match self.peek() {
                 None => return self.err("unterminated list"),
                 Some(']') => {
@@ -542,7 +576,7 @@ impl<'a> Parser<'a> {
                 _ => {}
             }
             list.push(self.value()?);
-            self.skip_ws();
+            self.skip_ws()?;
             match self.peek() {
                 Some(',') | Some(';') => {
                     self.bump();
