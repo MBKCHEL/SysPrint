@@ -26,6 +26,7 @@ fn memory_unit(opts: &DisplayOptions, buf: &mut String) -> Option<(f64, &'static
     }
 }
 
+#[cfg(not(any(target_os = "freebsd", target_os = "macos", target_os = "netbsd", target_os = "openbsd")))]
 fn format_bytes_pair(used_bytes: f64, total_bytes: f64, divisor: f64, unit: &str) -> String {
     format!("{:.2} {unit} / {:.2} {unit}", used_bytes / divisor, total_bytes / divisor)
 }
@@ -62,7 +63,7 @@ fn vram_gpu(opts: &DisplayOptions, buf: &mut String, fast_mode: bool, c: &str) {
         .or_else(|| get_windows_gpu_info(opts, fast_mode, divisor, unit));
 
     #[cfg(target_os = "freebsd")]
-    let data = get_freebsd_gpu_info(opts);
+    let data = get_freebsd_gpu_info();
 
     #[cfg(target_os = "openbsd")]
     let data = get_openbsd_gpu_info();
@@ -541,7 +542,7 @@ fn get_windows_gpu_info(
 }
 
 #[cfg(target_os = "freebsd")]
-fn get_freebsd_gpu_info(opts: &DisplayOptions) -> Option<GpuData> {
+fn get_freebsd_gpu_info() -> Option<GpuData> {
     let output = Command::new("sh")
         .arg("-c")
         .arg("pciconf -lv | grep -B 4 -i 'class=0x03'")
@@ -564,8 +565,8 @@ fn get_freebsd_gpu_info(opts: &DisplayOptions) -> Option<GpuData> {
         return None;
     }
 
-    let mut data = GpuData::new(clean_gpu_name(&name));
-    
+    let data = GpuData::new(clean_gpu_name(&name));
+
     Some(data)
 }
 
