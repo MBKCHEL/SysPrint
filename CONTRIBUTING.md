@@ -48,3 +48,7 @@ If you make a meaningful contribution to **SysPrint** - such as a new feature, O
 - If you write code with AI, mention it in the PR.
 - AI-generated code gets a stricter review.
 - If AI was only used for minor help, no need to mention it.
+
+## 6. Where to submit issues and PRs
+Please open issues and pull requests on GitHub (`https://github.com/MBKCHEL/SysPrint`).
+The Codeberg repository is primarily a mirror, so contributions there may be delayed.
