@@ -229,11 +229,11 @@ echo "sysprint" >> ~/.config/fish/config.fish
 
 Вариант 1: Быстрая установка (предкомпилированный бинарный файл)
 
-Скачайте бинарный файл `sysprint-freebsd` со страницы релизов:
+Скачайте бинарный файл `sysprint-bsd` со страницы релизов:
 
 ```Bash
-chmod +x ~/Downloads/sysprint-freebsd
-sudo mv ~/Downloads/sysprint-freebsd /usr/local/bin/sysprint
+chmod +x ~/Downloads/sysprint-bsd
+sudo mv ~/Downloads/sysprint-bsd /usr/local/bin/sysprint
 ```
 
 Для запуска:
