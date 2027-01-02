@@ -120,8 +120,8 @@ fn main() {
         custom_logo_path: custom_logo_path_cfg,
         fast_mode: decide_bool(args.fast_mode, cfg.fast_mode, config_stronger),
         hide_logo: decide_bool(args.hide_logo, cfg.hide_logo, config_stronger),
-        logo_gap: cfg.logo_gap,
-        unit_of_memory: cfg.unit_of_memory,
+        logo_gap: decide_usize(args.logo_gap, cfg.logo_gap, config_stronger),
+        unit_of_memory: decide_string(args.unit_of_memory, cfg.unit_of_memory, config_stronger),
         show_sysprint_start_time: decide_bool(
             args.show_sysprint_start_time,
             cfg.show_sysprint_start_time,
@@ -161,5 +161,9 @@ fn decide_bool(flag: bool, config_val: bool, config_stronger: bool) -> bool {
     }
 }
 fn decide_string(cli_val: Option<String>, config_val: String, config_stronger: bool) -> String {
+    if config_stronger { config_val } else { cli_val.unwrap_or(config_val) }
+}
+
+fn decide_usize(cli_val: Option<usize>, config_val: usize, config_stronger: bool) -> usize {
     if config_stronger { config_val } else { cli_val.unwrap_or(config_val) }
 }

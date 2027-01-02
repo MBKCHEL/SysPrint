@@ -51,6 +51,14 @@ pub struct Arguments {
     #[argh(switch)]
     pub hide_logo: bool,
 
+    /// horizontal spacing between logo and info
+    #[argh(option)]
+    pub logo_gap: Option<usize>,
+
+    /// unit for memory values (GB or GiB)
+    #[argh(option)]
+    pub unit_of_memory: Option<String>,
+
     /// show speed 'SysPrint'
     #[argh(switch)]
     pub show_sysprint_start_time: bool,
